@@ -1,0 +1,10 @@
+/** What each setting is worth alone, or what each part of a preset adds to it. node single.ts [matches] [from=preset] [setting=value] */
+import { PRESETS, type PresetId, type Tactics, tacticsFor } from '@bl/engine';
+import { type Case, playCases, trial } from './effects.ts';
+const args = process.argv.slice(2), n = Number(args.find((a) => /^\d+$/.test(a)) ?? 250), from = args.find((a) => a.startsWith('from='))?.slice(5) as PresetId | undefined;
+const alone: [string, Partial<Tactics>][] = [['nothing', {}], ['ment -1', { ment: -1 }], ['ment 1', { ment: 1 }], ['width 0', { width: 0 }], ['width 2', { width: 2 }], ['tempo 0', { tempo: 0 }], ['tempo 2', { tempo: 2 }], ['pass 0', { pass: 0 }], ['pass 2', { pass: 2 }], ['press 0', { press: 0 }], ['press 2', { press: 2 }], ['line 0', { line: 0 }], ['line 2', { line: 2 }], ['compact 0', { compact: 0 }], ['compact 2', { compact: 2 }], ['tight+deep', { compact: 2, line: 0 }], ['counter', { win: 'counter' }], ['counterpress', { lose: 'press' }]];
+const neutral = PRESETS.balanced.plan, own = from && PRESETS[from];
+const only = args.find((a) => a.startsWith('only='))?.slice(5).split(',');
+const rows = own ? [['whole preset', tacticsFor(from)] as [string, Partial<Tactics>], ['4-4-2 shape', { ...own.plan }] as [string, Partial<Tactics>], ...(Object.keys(own.plan) as (keyof typeof neutral)[]).filter((k) => own.plan[k] !== neutral[k]).map((k): [string, Partial<Tactics>] => [`without ${k}`, { ...tacticsFor(from), [k]: neutral[k] }])] : only ? alone.filter(([k]) => only.some((o) => k.startsWith(o))) : alone;
+const out = await playCases(rows.map(([, tac]): Case => ({ a: { tac } })), n, trial(args.filter((a) => !/^(from|only)=/.test(a))));
+rows.forEach(([k], i) => { const m = out[i]!; console.log(`${k.padEnd(16)} pts ${((m.win * 3 + m.draw) / 100).toFixed(2)}  xg ${m.xg.toFixed(2)}-${m.xgAgainst.toFixed(2)} = ${(m.xg - m.xgAgainst).toFixed(2).padStart(5)}  shots ${m.shots.toFixed(1)} poss ${m.possession.toFixed(0)} pass ${m.completion.toFixed(0)} regains ${m.highRegains.toFixed(0)} energy ${m.energy.toFixed(0)}`); });

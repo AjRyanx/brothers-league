@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { daysAfter, forecast, ODDS, seasonOf, type Sky, WARMTH, weatherOn } from '../src/index.ts';
+
+const year = daysAfter('2026-07-31', 365 * 4);
+test('every day has the weather Harrow Bay would give it, and always the same', () => {
+  const seen = new Map<string, Map<Sky, number>>(), heat = Array.from({ length: 12 }, () => [] as number[]);
+  for (const d of year) {
+    const w = weatherOn('seven', d), m = Number(d.slice(5, 7)) - 1, s = seasonOf(m);
+    assert.deepEqual(w, weatherOn('seven', d));
+    if (w.sky === 'snow') assert.ok(w.deg < 0, `snow at ${w.deg}°`);
+    if (w.sky === 'rain' || w.sky === 'storm') assert.ok(w.deg >= 3);
+    if (w.sky === 'storm') assert.ok(w.wind >= 14);
+    assert.ok(!(w.sky in ODDS[s]) || (ODDS[s][w.sky] ?? 0) > 0, `${w.sky} in ${s}`);
+    const k = seen.get(s) ?? new Map(); k.set(w.sky, (k.get(w.sky) ?? 0) + 1); seen.set(s, k); heat[m]!.push(w.deg);
+  }
+  for (const [s, k] of seen) { const all = [...k.values()].reduce((a, b) => a + b, 0), total = Object.values(ODDS[s as keyof typeof ODDS]).reduce((a, b) => a + b, 0); for (const [sky, n] of k) assert.ok(Math.abs(n / all - (ODDS[s as keyof typeof ODDS][sky] ?? 0) / total) < 0.06, `${sky} in ${s}: ${n} of ${all}`); }
+  heat.forEach((h, m) => { const mean = h.reduce((a, b) => a + b, 0) / h.length; assert.ok(Math.abs(mean - WARMTH[m]!) < 2.5, `month ${m + 1}: ${mean.toFixed(1)}°`); });
+  assert.notDeepEqual(year.slice(0, 30).map((d) => weatherOn('seven', d).sky), year.slice(0, 30).map((d) => weatherOn('eight', d).sky), 'another league, other weather');
+});
+test('the forecast is right for the next three days and now and then wrong after', () => {
+  let wrong = 0;
+  for (const today of year.slice(0, 200)) {
+    for (const d of daysAfter(today, 3)) assert.deepEqual(forecast('seven', d, today), weatherOn('seven', d));
+    const far = daysAfter(today, 7)[6]!; if (forecast('seven', far, today).sky !== weatherOn('seven', far).sky) wrong++;
+    assert.deepEqual(forecast('seven', today, '2030-01-01'), weatherOn('seven', today), 'the past is what it was');
+  }
+  assert.ok(wrong > 5 && wrong < 80, `${wrong} of 200 forecasts a week ahead were wrong`);
+});
