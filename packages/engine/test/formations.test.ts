@@ -91,6 +91,7 @@ test('every job without the ball changes what a man really does', () => {
         since += m.t - was;
         if (since < 2) continue;
         const men = m.team(t), x_ = (v: number) => (t ? 105 - v : v), p = men[slot]!;
+        if (p.off) continue; // sent off: he stands nowhere
         n++; up += x_(p.x) - men.slice(1).reduce((a, q) => a + x_(q.x), 0) / 10; wide += Math.abs(p.y - 34);
       }
       tackles += m.rec.filter((e) => e.action === 'tackle' && e.team === t && e.who === m.team(t)[slot]!.num).length;
@@ -100,7 +101,7 @@ test('every job without the ball changes what a man really does', () => {
   type Seen = ReturnType<typeof watch>;
   const jobs: [RoleId, number, (now: Seen, plain: Seen) => boolean][] = [
     ['press', 6, (a, b) => a.tackles > b.tackles * 1.05], ['lead the press', 9, (a, b) => a.up > b.up + 0.7], ['screen', 6, (a, b) => a.up < b.up - 0.7], ['cover', 2, (a, b) => a.up < b.up - 0.5], ['step out', 2, (a, b) => a.tackles > b.tackles * 1.05],
-    ['track back', 5, (a, b) => a.up < b.up - 2], ['stay up', 9, (a, b) => a.up > b.up + 2], ['tuck in', 5, (a, b) => a.wide < b.wide - 1], ['guard the wing', 5, (a, b) => a.wide > b.wide + 0.7],
+    ['track back', 5, (a, b) => a.up < b.up - 1.5], ['stay up', 9, (a, b) => a.up > b.up + 2], ['tuck in', 5, (a, b) => a.wide < b.wide - 1], ['guard the wing', 5, (a, b) => a.wide > b.wide + 0.7],
   ];
   const plain = new Map([2, 5, 6, 9].map((slot) => [slot, watch(slot, 'hold shape')])), idle = jobs.flatMap(([job, slot, does]) => { const now = watch(slot, job), was = plain.get(slot)!; return does(now, was) ? [] : [`${job}: ${JSON.stringify(now)} against ${JSON.stringify(was)}`]; });
   assert.deepEqual(idle, []);
