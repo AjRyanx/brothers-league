@@ -1,9 +1,10 @@
 /** Small pieces used on every screen */
 import { type CSSProperties, type ReactNode, useMemo } from 'react';
-import { badgeSvg, type Clothes, fullBody, type Kit, kitSvg, type Look, type Mood, portrait } from '@bl/art';
+import { badgeSvg, type Clothes, type Kit, kitSvg, type Look, type Mood, portrait } from '@bl/art';
 import type { ClubView, PlayerRow, Reason, Weather } from '@bl/server/protocol';
 import type { TeamStats } from '@bl/engine';
 import { clubOf, go } from './state.ts';
+import { cap } from './words.ts';
 
 const raw = (html: string) => ({ dangerouslySetInnerHTML: { __html: html } });
 export const Badge = ({ club, size }: { club: ClubView; size: number }) => { const html = useMemo(() => badgeSvg(club.badge, size, club.name), [club.badge, club.name, size]); return <span className="art" {...raw(html)} />; };
@@ -11,10 +12,17 @@ export const Face = ({ who, size = 34, clothes, colours, mood }: { who: { id: nu
   const html = useMemo(() => portrait({ ...who, clothes, colours, mood }, size), [who.id, who.look, who.age, who.g, clothes, colours, mood, size]);
   return <span className="face" style={{ '--s': `${size}px` } as CSSProperties} {...raw(html)} />;
 };
-export const Body = ({ who, height, clothes, number }: { who: { id: number; look: Look; age: number }; height: number; clothes: Clothes; number?: number }) => { const html = useMemo(() => fullBody({ ...who, clothes, number }, height), [who, height, clothes, number]); return <span className="art" {...raw(html)} />; };
 export const KitPic = ({ kit, size, label }: { kit: Kit; size: number; label: string }) => { const html = useMemo(() => kitSvg(kit, size, label), [kit, size, label]); return <span className="art" {...raw(html)} />; };
-export const Ovr = ({ v, big, title = 'Overall: what he is showing now' }: { v: number; big?: boolean; title?: string }) => <b className={`ovr num ${big ? 'big' : ''}`} title={title} data-tier={v >= 80 ? 4 : v >= 72 ? 3 : v >= 62 ? 2 : 1}>{Math.round(v)}</b>;
+/** Neutral steps: darker is better. Green and red only ever mean better or worse than before. */
+const tier = (v: number) => { const n = Math.round(v); return n >= 80 ? 4 : n >= 75 ? 3 : n >= 70 ? 2 : 1; };
+export const Ovr = ({ v, big, title = 'Overall: what he is showing now' }: { v: number; big?: boolean; title?: string }) => <b className={`ovr num ${big ? 'big' : ''}`} title={title} data-tier={tier(v)}>{Math.round(v)}</b>;
 export const Club = ({ id, size = 18, short, ovr }: { id: number; size?: number; short?: boolean; ovr?: boolean }) => { const c = clubOf(id); return <button className="plain row club" onClick={() => go({ at: 'squad', club: id })}><Badge club={c} size={size} /><span>{short ? c.short : c.name}</span>{ovr && <Ovr v={c.ovr} title="Team overall" />}</button>; };
+/** A result in the colour of how it went for the club `of` */
+export const outcome = (f: { home: number; score?: [number, number] }, of: number): 'W' | 'D' | 'L' => { const d = (f.score![0] - f.score![1]) * (f.home === of ? 1 : -1); return d > 0 ? 'W' : d < 0 ? 'L' : 'D'; };
+export const Score = ({ f, of }: { f: { home: number; score?: [number, number] }; of: number }) => { const r = outcome(f, of); return <span className="sc num" data-r={r} title={{ W: 'Won', D: 'Drew', L: 'Lost' }[r]}>{f.score!.join('–')}</span>; };
+/** Money: 12.4m, 907k */
+export const cash = (v: number): string => (v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace('.0', '')}m` : v >= 1e4 ? `${Math.round(v / 1e3)}k` : v >= 1e3 ? `${(v / 1e3).toFixed(1).replace('.0', '')}k` : String(Math.round(v)));
+export const plural = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const Form = ({ of }: { of: ('W' | 'D' | 'L')[] }) => <span className="form">{of.map((r, i) => <i key={i} data-r={r} title={{ W: 'Won', D: 'Drew', L: 'Lost' }[r]}>{r}</i>)}</span>;
 export const Diff = ({ v, unit = '', hide = 0.05 }: { v: number; unit?: string; hide?: number }) => (Math.abs(v) < hide ? null : <span className={`diff num ${v > 0 ? 'up' : 'down'}`}>{v > 0 ? '+' : '−'}{Math.abs(v).toFixed(1)}{unit}</span>);
 export const Trend = ({ v }: { v: number }) => (Math.abs(v) < 0.6 ? <span className="soft" title="Steady">–</span> : <span className={v > 0 ? 'up' : 'down'} title={v > 0 ? 'Getting better' : 'Getting worse'}>{v > 0 ? '▲' : '▼'}<span className="hide">{v > 0 ? 'up' : 'down'}</span></span>);
@@ -26,10 +34,12 @@ export const Card = ({ title, children, className = '', side }: { title?: ReactN
 export const date = (d: string, long = false): string => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', ...(long && { year: 'numeric' }), timeZone: 'UTC' });
 /** Sat 12 Sep, 17:30. Or only the day of the week, for something in these days. */
 export const when = (f: { date: string; time?: string }, near = false): string => `${new Date(`${f.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', ...(!near && { day: 'numeric', month: 'short' }), timeZone: 'UTC' })}${f.time ? `${near ? '' : ','} ${f.time}` : ''}`;
+/** Any part of a date, in English */
+export const day = (d: string, o: Intl.DateTimeFormatOptions): string => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 export const hour = (clock: number): string => `${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(Math.floor(clock % 60)).padStart(2, '0')}`;
 export const StatusPill = ({ p }: { p: { status: PlayerRow['status']; out?: PlayerRow['out'] } }) => (p.status === 'fit' ? null : <span className="pill" data-k={p.status} title={p.out?.why}>{p.status === 'tired' ? 'Tired' : `${p.status === 'injured' ? 'Injured' : 'Suspended'}, ${p.out!.matches} ${p.out!.matches === 1 ? 'match' : 'matches'}`}</span>);
-export const Why = ({ r, good }: { r?: Reason; good: boolean }) => (r ? <p className="why"><b className={good ? 'up' : 'down'}>{good ? 'Helping him' : 'Holding him back'}</b> {r.text} <Diff v={r.pull} /></p> : null);
-export const STYLE_NAME: Record<string, string> = { possession: 'Possession', 'counter-attack': 'Counter-attack', 'high press': 'High press', balanced: 'Balanced', 'low block': 'Low block' };
+export const Why = ({ r, good }: { r?: Reason; good: boolean }) => (r ? <p className="why"><b className={good ? 'up' : 'down'} title={good ? 'Helping him' : 'Holding him back'}>{good ? '+' : '−'}</b><span>{cap(r.text)} <Diff v={r.pull} /></span></p> : null);
+export const STYLE_NAME: Record<string, string> = { possession: 'Possession', 'counter-attack': 'Counter-attack', 'high press': 'High press', balanced: 'Balanced', 'low block': 'Low block', gegenpress: 'Gegenpress' };
 
 export function StatBars({ stats: [a, b], side }: { stats: [TeamStats, TeamStats]; side: 0 | 1 }) {
   const all = a.pos + b.pos || 1, pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0), rows: [string, number, number, string?][] = [['Possession', pct(a.pos, all), 100 - pct(a.pos, all), '%'], ['Shots', a.sh, b.sh], ['On target', a.on, b.on], ['Chance quality', Math.round(a.xg * 10) / 10, Math.round(b.xg * 10) / 10], ['Passes completed', pct(a.ok, a.pas), pct(b.ok, b.pas), '%'], ['Corners', a.cor, b.cor], ['Fouls', a.foul, b.foul], ['Offsides', a.off, b.off]];
@@ -51,3 +61,5 @@ const ICON: Record<Weather['sky'], string> = {
 };
 export const WeatherIcon = ({ w, size = 22 }: { w: Weather; size?: number }) => <span className="wx" title={`${SKY[w.sky]}, ${w.deg}°${w.wind >= 10 ? `, windy (${w.wind} m/s)` : ''}`} {...raw(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICON[w.sky]}</svg>`)} />;
 export const WeatherText = ({ w }: { w: Weather }) => <span className="row wxt"><WeatherIcon w={w} /><span>{SKY[w.sky]}, <b className="num">{w.deg}°</b>{w.wind >= 10 && <span className="soft">, windy</span>}</span></span>;
+/** A season by the years it lies in: 2026/27 */
+export const seasonName = (year: number): string => `${year}/${String(year + 1).slice(2)}`;
