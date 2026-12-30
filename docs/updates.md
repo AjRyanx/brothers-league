@@ -13,13 +13,13 @@ The desktop app checks the latest GitHub Release when it opens. When a newer gam
    ```
 
    This creates Mac disk images, the Windows setup program, and `installers/Brothers-League-game-v<VERSION>.zip`. The installer shell embeds `AjRyanx/brothers-league` for update checks. Set `BL_UPDATE_REPOSITORY=owner/repo` only if you move releases elsewhere.
-4. Publish the first release:
+4. Publish the in-app update bundle:
 
    ```sh
    npm run release
    ```
 
-   The release command uploads the installers and update bundle to GitHub. Distribute the Mac disk image or Windows setup program for first installs.
+   The release command uploads the game update bundle to GitHub. Share the Mac disk image or Windows setup program separately for first installs.
 
 ## Each game update
 
@@ -28,7 +28,7 @@ The desktop app checks the latest GitHub Release when it opens. When a newer gam
 3. Run `npm run release`.
 4. Open the built app. It should offer the release update; choose **Update now** and confirm the game returns to its main menu.
 
-Game code and content can ship through this update path. Changes to the Electron shell, its native permissions, or its bundled Electron/Node runtimes require distributing a new installer. Existing installs will still receive later game bundle updates after the new shell has been installed.
+Game code and content can ship through this update path. Changes to the Electron shell, its native permissions, or its bundled Electron/Node runtimes require distributing a new installer. Existing installs will still receive later game bundle updates after the new shell has been installed. The release command uploads only the game update bundle; it does not retry the large platform installers.
 
 The app keeps menu music in the user's app data under `music/`. Public installers do not include the build machine's local music folder; users can put their own audio files in that folder and the app will keep them across game updates.
 

@@ -11,10 +11,6 @@ const repository = process.env.BL_UPDATE_REPOSITORY || 'AjRyanx/brothers-league'
 if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) throw new Error('Set BL_UPDATE_REPOSITORY=owner/repo to the public GitHub repository first.');
 const files = [
   `Brothers-League-game-v${version}.zip`,
-  'Brothers League for Mac (Apple chip).dmg',
-  'Brothers League for Mac (Intel).dmg',
-  'Brothers League Setup.exe',
-  'How to play.txt',
 ].map((name) => join(out, name));
 for (const file of files) if (!existsSync(file)) throw new Error(`Missing ${file}. Run: npm run installers`);
 const tag = `v${version}`;
