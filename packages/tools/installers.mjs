@@ -38,9 +38,9 @@ const iconChunks = [['icp4', 'icon_16x16.png'], ['icp5', 'icon_32x32.png'], ['ic
   const image = readFileSync(join(set, file)), chunk = Buffer.alloc(8 + image.length);
   chunk.write(type, 0, 4, 'ascii'); chunk.writeUInt32BE(chunk.length, 4); image.copy(chunk, 8); return chunk;
 });
-const icns = Buffer.alloc(8 + iconChunks.reduce((sum, chunk) => sum + chunk.length, 0));
-icns.write('icns', 0, 4, 'ascii'); icns.writeUInt32BE(icns.length, 4);
-writeFileSync(join(work, 'icon.icns'), Buffer.concat([icns, ...iconChunks]));
+const iconHeader = Buffer.alloc(8), iconLength = 8 + iconChunks.reduce((sum, chunk) => sum + chunk.length, 0);
+iconHeader.write('icns', 0, 4, 'ascii'); iconHeader.writeUInt32BE(iconLength, 4);
+writeFileSync(join(work, 'icon.icns'), Buffer.concat([iconHeader, ...iconChunks]));
 /** an .ico is a short list followed by the pictures */
 const ico = (sizes) => {
   const pics = sizes.map((s) => ({ s, b: readFileSync(png(s, join(work, `ico-${s}.png`))) })), head = Buffer.alloc(6 + 16 * pics.length);
