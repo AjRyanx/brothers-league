@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), up = join(root, '..'), out = join(up, 'installers'), cache = join(out, 'cache'), work = join(out, 'work');
 const name = 'Brothers League', version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+const updateRepository = process.env.BL_UPDATE_REPOSITORY || 'AjRyanx/brothers-league';
 const run = (cmd, args, more) => execFileSync(cmd, args, { stdio: 'inherit', ...more });
 const real = (f) => !f.endsWith('.DS_Store');
 
@@ -27,12 +28,18 @@ mkdirSync(work, { recursive: true });
 // --- the icon: the same shield as in the browser tab
 const shield = decodeURIComponent(/rel="icon" href="data:image\/svg\+xml,([^"]+)"/.exec(readFileSync(join(root, 'packages/client/index.html'), 'utf8'))[1]);
 writeFileSync(join(work, 'icon.svg'), shield.replace("viewBox='0 0 100 118'", "width='1024' height='1024' viewBox='-13 -4 126 126'"));
-run('sips', ['-s', 'format', 'png', join(work, 'icon.svg'), '--out', join(work, 'icon.png')], { stdio: 'ignore' });
+run('swift', [join(root, 'packages', 'tools', 'svg-to-png.swift'), join(work, 'icon.svg'), join(work, 'icon.png')], { stdio: 'ignore', env: { ...process.env, CLANG_MODULE_CACHE_PATH: join(work, 'swift-module-cache') } });
 const png = (size, to) => { run('sips', ['-z', String(size), String(size), join(work, 'icon.png'), '--out', to], { stdio: 'ignore' }); return to; };
 const set = join(work, 'icon.iconset');
 mkdirSync(set);
 for (const s of [16, 32, 128, 256, 512]) { png(s, join(set, `icon_${s}x${s}.png`)); png(s * 2, join(set, `icon_${s}x${s}@2x.png`)); }
-run('iconutil', ['-c', 'icns', set, '-o', join(work, 'icon.icns')]);
+const iconChunks = [['icp4', 'icon_16x16.png'], ['icp5', 'icon_32x32.png'], ['icp6', 'icon_32x32@2x.png'], ['ic07', 'icon_128x128.png'], ['ic08', 'icon_256x256.png'], ['ic09', 'icon_512x512.png'], ['ic10', 'icon_512x512@2x.png']].map(([type, file]) => {
+  const image = readFileSync(join(set, file)), chunk = Buffer.alloc(8 + image.length);
+  chunk.write(type, 0, 4, 'ascii'); chunk.writeUInt32BE(chunk.length, 4); image.copy(chunk, 8); return chunk;
+});
+const icns = Buffer.alloc(8 + iconChunks.reduce((sum, chunk) => sum + chunk.length, 0));
+icns.write('icns', 0, 4, 'ascii'); icns.writeUInt32BE(icns.length, 4);
+writeFileSync(join(work, 'icon.icns'), Buffer.concat([icns, ...iconChunks]));
 /** an .ico is a short list followed by the pictures */
 const ico = (sizes) => {
   const pics = sizes.map((s) => ({ s, b: readFileSync(png(s, join(work, `ico-${s}.png`))) })), head = Buffer.alloc(6 + 16 * pics.length);
@@ -50,7 +57,7 @@ writeFileSync(join(out, 'How to play.txt'), guide);
 // --- the app around the game: the same for every computer
 const shell = join(work, 'shell');
 cpSync(join(root, 'packages', 'tools', 'desktop'), shell, { recursive: true, filter: real });
-writeFileSync(join(shell, 'update.json'), JSON.stringify({ version, repository: process.env.BL_UPDATE_REPOSITORY || null }));
+writeFileSync(join(shell, 'update.json'), JSON.stringify({ version, repository: updateRepository }));
 png(512, join(shell, 'icon.png'));
 /** the window, the game, its Node and the songs, side by side in Electron's resources */
 const fill = (res) => {

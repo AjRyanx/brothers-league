@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = join(root, '..', 'installers');
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-const repository = process.env.BL_UPDATE_REPOSITORY;
-if (!repository || !/^[\w.-]+\/[\w.-]+$/.test(repository)) throw new Error('Set BL_UPDATE_REPOSITORY=owner/repo to the public GitHub repository first.');
+const repository = process.env.BL_UPDATE_REPOSITORY || 'AjRyanx/brothers-league';
+if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) throw new Error('Set BL_UPDATE_REPOSITORY=owner/repo to the public GitHub repository first.');
 const files = [
   `Brothers-League-game-v${version}.zip`,
   'Brothers League for Mac (Apple chip).dmg',
@@ -16,5 +16,5 @@ const files = [
   'Brothers League Setup.exe',
   'How to play.txt',
 ].map((name) => join(out, name));
-for (const file of files) if (!existsSync(file)) throw new Error(`Missing ${file}. Run: BL_UPDATE_REPOSITORY=${repository} npm run installers`);
+for (const file of files) if (!existsSync(file)) throw new Error(`Missing ${file}. Run: npm run installers`);
 execFileSync('gh', ['release', 'create', `v${version}`, ...files, '--repo', repository, '--title', `Brothers League ${version}`, '--generate-notes'], { cwd: root, stdio: 'inherit' });
