@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url)), up = join(root, '..'), out = join(up, 'installers'), cache = join(out, 'cache'), work = join(out, 'work');
 const name = 'Brothers League', version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 const updateRepository = process.env.BL_UPDATE_REPOSITORY || 'AjRyanx/brothers-league';
+const songs = process.env.BL_INCLUDE_LOCAL_MUSIC === '1' ? join(up, 'music') : undefined;
 const run = (cmd, args, more) => execFileSync(cmd, args, { stdio: 'inherit', ...more });
 const real = (f) => !f.endsWith('.DS_Store');
 
@@ -19,7 +20,7 @@ for (const f of [...nodes.map((n) => n.tar), ...['darwin-arm64', 'darwin-x64', '
 
 // the game itself, packed the same way as for the Windows zip
 run('npm', ['run', 'windows'], { cwd: root });
-const packed = join(up, 'windows', name), songs = join(up, 'music');
+const packed = join(up, 'windows', name);
 if (!existsSync(join(packed, 'node', 'node.exe'))) throw new Error('Node for Windows is missing. Run: npm run windows -- get-node');
 
 rmSync(work, { recursive: true, force: true });
@@ -65,7 +66,7 @@ const fill = (res) => {
   cpSync(shell, join(res, 'app'), { recursive: true });
   cpSync(join(packed, 'app'), join(res, 'game'), { recursive: true });
   rmSync(join(res, 'game', 'start.mjs'));
-  if (existsSync(songs)) cpSync(songs, join(res, 'music'), { recursive: true, filter: real });
+  if (songs && existsSync(songs)) cpSync(songs, join(res, 'music'), { recursive: true, filter: real });
   mkdirSync(join(res, 'node'), { recursive: true });
 };
 
@@ -124,7 +125,7 @@ cpSync(join(packed, 'node', 'node.exe'), join(res, 'node', 'node.exe'));
 cpSync(join(work, 'icon.ico'), join(win, 'icon.ico'));
 writeFileSync(join(win, 'How to play.txt'), guide.replaceAll('\n', '\r\n'));
 const exe = join(out, `${name} Setup.exe`);
-const hasSongs = existsSync(songs) && readdirSync(songs).some((f) => !f.startsWith('.'));
+const hasSongs = songs && existsSync(songs) && readdirSync(songs).some((f) => !f.startsWith('.'));
 writeFileSync(join(work, 'setup.nsi'), `Unicode True
 !include "MUI2.nsh"
 Name "${name}"

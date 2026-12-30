@@ -1,5 +1,5 @@
 // Publish the installers and the in-app update bundle to an existing GitHub repository.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,4 +17,11 @@ const files = [
   'How to play.txt',
 ].map((name) => join(out, name));
 for (const file of files) if (!existsSync(file)) throw new Error(`Missing ${file}. Run: npm run installers`);
-execFileSync('gh', ['release', 'create', `v${version}`, ...files, '--repo', repository, '--title', `Brothers League ${version}`, '--generate-notes'], { cwd: root, stdio: 'inherit' });
+const tag = `v${version}`;
+const existing = spawnSync('gh', ['release', 'view', tag, '--repo', repository], { cwd: root, stdio: 'ignore' });
+if (existing.status === 0) {
+  execFileSync('gh', ['release', 'upload', tag, ...files, '--repo', repository, '--clobber'], { cwd: root, stdio: 'inherit' });
+  execFileSync('gh', ['release', 'edit', tag, '--repo', repository, '--draft=false'], { cwd: root, stdio: 'inherit' });
+} else {
+  execFileSync('gh', ['release', 'create', tag, ...files, '--repo', repository, '--title', `Brothers League ${version}`, '--generate-notes'], { cwd: root, stdio: 'inherit' });
+}

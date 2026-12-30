@@ -3,7 +3,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, session, shell } from 'electron';
 import { spawn, spawnSync } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -33,8 +33,9 @@ async function start() {
   }
   let port; for (const p of PORTS) if (!(await answers(p))) { port = p; break; }
   if (!port) throw new Error('Another program is in the way. Restart the computer and try again.');
-  const data = app.getPath('userData'), logs = join(data, 'logs'), songs = join(res, 'music');
-  mkdirSync(logs, { recursive: true });
+  const data = app.getPath('userData'), logs = join(data, 'logs'), songs = join(data, 'music'), bundledSongs = join(res, 'music');
+  mkdirSync(logs, { recursive: true }); mkdirSync(songs, { recursive: true });
+  if (existsSync(bundledSongs) && !readdirSync(songs).some((name) => !name.startsWith('.'))) cpSync(bundledSongs, songs, { recursive: true });
   const note = (b) => appendFileSync(join(logs, 'program.log'), b);
   const child = spawn(node, ['--import', './find.mjs', 'packages/server/src/main.ts'], { cwd: liveGame, windowsHide: true, env: { ...process.env, PORT: String(port), BL_SAVES: join(data, 'saves'), BL_LOGS: logs, BL_MUSIC: songs } });
   const url = await new Promise((done, fail) => {

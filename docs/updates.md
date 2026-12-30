@@ -30,6 +30,8 @@ The desktop app checks the latest GitHub Release when it opens. When a newer gam
 
 Game code and content can ship through this update path. Changes to the Electron shell, its native permissions, or its bundled Electron/Node runtimes require distributing a new installer. Existing installs will still receive later game bundle updates after the new shell has been installed.
 
+The app keeps menu music in the user's app data under `music/`. Public installers do not include the build machine's local music folder; users can put their own audio files in that folder and the app will keep them across game updates.
+
 ## Notes
 
 - The app updater needs a public GitHub repository and a published release asset named exactly `Brothers-League-game-v<VERSION>.zip`.
