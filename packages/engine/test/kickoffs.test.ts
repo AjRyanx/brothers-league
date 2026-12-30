@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRng } from '@bl/shared';
-import { BREAK, kickoffs, makeFixtures, minuteAt, minutesBetween, type Slot, wallAt, WHISTLE } from '../src/index.ts';
+import { BREAK, CUP_WEEKS, dateOf, daysBetween, kickoffs, LEAGUE, makeFixtures, minuteAt, minutesBetween, type Slot, wallAt, WHISTLE } from '../src/index.ts';
 
 const clubs = Array.from({ length: 20 }, (_, i) => i + 1), all = makeFixtures(clubs, createRng('k')), of = (r: number, d: 1 | 2 = 1) => kickoffs('seven', r, 38, d, all.filter((f) => f.round === r));
 test('every match has a time between Friday evening and Sunday afternoon, and it never changes', () => {
@@ -17,6 +17,14 @@ test('a club plays at many different times over a season, and on the last day ev
   assert.ok(seen.size >= 6, `${seen.size} different times`);
   assert.equal(new Set([...of(38).values(), ...of(38, 2).values()].map((s) => `${s.day}/${s.at}`)).size, 1);
   const third = [...of(5, 2).values()].filter((s) => s.day === 0 && s.at === 900).length; assert.equal(third, 7);
+});
+test('everybody plays at once before the cut too', () => { assert.equal(new Set([...of(LEAGUE.cut).values(), ...of(LEAGUE.cut, 2).values()].map((s) => `${s.day}/${s.at}`)).size, 1); });
+test('the first half ends in December, the run-in begins in January, and cup weekends are free', () => {
+  for (let year = 2026; year < 2040; year++) {
+    const all = Array.from({ length: LEAGUE.rounds }, (_, i) => dateOf(year, i + 1)), week = (d: string) => daysBetween(dateOf(year, 0), d) / 7;
+    assert.match(all[0]!, new RegExp(`^${year}-08`)); assert.match(all[LEAGUE.cut - 1]!, new RegExp(`^${year}-12`)); assert.match(all[LEAGUE.cut]!, new RegExp(`^${year + 1}-01`)); assert.ok(all.at(-1)! < `${year + 1}-06-01`);
+    assert.equal(new Set(all).size, LEAGUE.rounds); assert.ok(all.every((d) => new Date(`${d}T12:00Z`).getUTCDay() === 6 && !CUP_WEEKS.includes(week(d)))); assert.deepEqual([...all].sort(), all);
+  }
 });
 test('the clock on the wall knows the break', () => {
   assert.equal(wallAt(30, 1), 30); assert.equal(wallAt(60, 2), 60 + BREAK); assert.ok(wallAt(90, 2) < WHISTLE);

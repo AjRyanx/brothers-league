@@ -24,3 +24,7 @@ test('a slow computer and a ball pressed into the corner cannot break the net', 
   const n = new Net(1);
   for (let i = 0; i < 900; i++) { n.update([1 / 144, 1 / 60, 0.05][i % 3]!, new Vector3(X + 1.6 + Math.sin(i) * 0.6, 0.4 + (i % 7) * 0.3, GOAL.half - 0.2)); assert.ok(n.bulge < 2.5, `${n.bulge}`); }
 });
+test('a storm moves the net, a breeze does not', () => {
+  const far = new Vector3(0, 0.11, 0), blown = (wind: number) => { const n = new Net(1); let most = 0; for (let i = 0; i < 240; i++) { n.update(1 / 60, far, wind); most = Math.max(most, n.bulge); } return most; };
+  assert.equal(blown(4), 0); const storm = blown(19); assert.ok(storm > 0.02 && storm < 0.5, `${storm.toFixed(3)} m`);
+});

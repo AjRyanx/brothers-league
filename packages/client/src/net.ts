@@ -1,7 +1,7 @@
 /** The one connection to the server: ask and get an answer, or listen for news. */
-import type { Asked, DayView, LiveNow, MatchNow, MatchReport, Place, Recap } from '@bl/server/protocol';
+import type { SmallMoment, Cue, Asked, DayView, Ending, LiveNow, MatchNow, MatchReport, Place, Recap } from '@bl/server/protocol';
 
-type News = { type: 'home' } | { type: 'live'; now: LiveNow; fresh?: boolean } | { type: 'over'; report: MatchReport } | { type: 'problem'; text: string } | { type: 'place'; place: Place } | { type: 'played'; round: number } | { type: 'kickoff' } | { type: 'ended' } | { type: 'matches'; matches: MatchNow[] } | { type: 'passing'; days: DayView[] } | { type: 'recap'; recap: Recap };
+type News = { type: 'home' } | { type: 'live'; now: LiveNow; fresh?: boolean } | { type: 'over'; report: MatchReport; end?: Ending } | { type: 'problem'; text: string } | { type: 'place'; place: Place } | { type: 'played'; round: number } | { type: 'kickoff' } | { type: 'gala' } | { type: 'moment'; moment: SmallMoment } | { type: 'ended'; end?: Ending } | { type: 'matches'; matches: MatchNow[] } | { type: 'cues'; home: number; cues: Cue[] } | { type: 'passing'; days: DayView[] } | { type: 'recap'; recap: Recap };
 /** A league file from a brother, to the game on this computer. Gives the name of the save. */
 export async function bring(file: File): Promise<string> {
   const r = await fetch('/league', { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' } }), x = (await r.json()) as { file?: string; error?: string };

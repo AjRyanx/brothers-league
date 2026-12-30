@@ -3,7 +3,7 @@ import { type Player, type Position, type Unit, UNIT_OF } from '@bl/shared';
 import { asShape, jobsOf, pickedFor } from '../match/formations.ts';
 import type { Ask, Formation, Shape, SquadPlayer, Tactics, TeamSheet } from '../match/types.ts';
 import { sharpness, showing } from '../players/conditions.ts';
-import { allFits, crossing, GROUP_OF, ratingIn, toSkills } from '../players/ratings.ts';
+import { allFits, crossing, ownSkills, GROUP_OF, ratingIn, toSkills } from '../players/ratings.ts';
 
 /** How a player is today. Everything is optional: a player starts fresh and available. */
 export interface Condition { energy?: number; morale?: number; injured?: boolean; suspended?: boolean; /** points added to his rating when the manager picks: form, freshness, a wish to play youngsters */ edge?: number }
@@ -62,10 +62,10 @@ export function lineupProblems(l: Lineup, squad: readonly Player[], of: Conditio
   return out;
 }
 export const forMatch = (p: Player, c: Condition = {}): SquadPlayer => ({
-  id: p.id, n: p.name, num: p.number, pos: GROUP_OF[p.position], s: toSkills(p.attributes, p.position === 'GK'), cro: crossing(p.attributes), fits: allFits(p), cond: c.energy ?? 100, mor: c.morale ?? 50,
+  id: p.id, n: p.name, num: p.number, pos: GROUP_OF[p.position], s: toSkills(p.attributes, p.position === 'GK'), foot: p.foot, ...(p.weak && { weak: p.weak }), cro: crossing(p.attributes), own: ownSkills(p.attributes), fits: allFits(p), cond: c.energy ?? 100, mor: c.morale ?? 50,
 });
 /** The same man, showing what tonight's conditions bring out of him */
-export const inConditions = (p: Player, shift: number, c: Condition = {}): SquadPlayer => ({ ...forMatch({ ...p, attributes: showing(p, shift) }, c), sharp: sharpness(shift), traits: p.traits });
+export const inConditions = (p: Player, shift: number, c: Condition = {}): SquadPlayer => ({ ...forMatch({ ...p, attributes: showing(p, shift) }, c), sharp: sharpness(shift), traits: p.traits, ...(p.style && { style: p.style }) });
 /** Without tactics, a team plays the plain Balanced way */
 export function teamSheet(name: string, l: Lineup, of: ConditionOf = () => ({}), familiarity = 60, tactics?: Tactics, asks?: Map<number, Ask[]>): TeamSheet {
   return { n: name, fam: familiarity, tac: tactics ?? { form: l.form, ...(l.formIn && { formIn: l.formIn }), ...(l.base && { base: l.base }), ment: 0, pass: 1, press: 1, line: 1, pen: l.penalties, taker: l.corners }, xi: l.xi.map((p, i) => ({ ...forMatch(p, of(p)), ask: asks?.get(i) })), bench: l.bench.map((p) => forMatch(p, of(p))) };

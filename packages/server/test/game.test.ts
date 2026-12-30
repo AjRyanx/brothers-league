@@ -10,11 +10,11 @@ import { FRAME } from '../src/protocol.ts';
 import { Crew, Game, loadState, openSave, Refused } from '../src/index.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'bl-game-')), crew = new Crew(4), games: Game[] = [];
-const make = (name: string) => { const g = new Game(join(dir, name), crew); games.push(g); return g; };
+const make = (name: string) => { const g = new Game(join(dir, name), crew); g.walk = 0; g.waits = false; g.summer = false; games.push(g); return g; };
 after(async () => { await crew.close(); rmSync(dir, { recursive: true, force: true }); });
 const start = { name: 'Test league', manager: 'Dan', seed: 'seven', club: 10, g: 'm' as const, face: 1 };
 /** as a screen receives it */
-const sent = (x: unknown) => JSON.parse(JSON.stringify(x));
+const sent = (x: unknown) => JSON.parse(JSON.stringify(x), (k, v) => (k === 'key' && /^[0-9a-f]{16}\/\d+$/.test(v) ? undefined : v)); // every league has a number of its own, and a copy gets a new one
 const refuses = (p: Promise<unknown>, why: RegExp) => assert.rejects(p, (e) => e instanceof Refused && why.test(e.message));
 
 test('a save that is closed and opened again carries on exactly like one that was not', async () => {
@@ -35,7 +35,7 @@ test('a save that is closed and opened again carries on exactly like one that wa
   const db = openSave(join(dir, 'b', file)), s = loadState(db);
   // after your match, the later kick-offs of that weekend are still to come
   const played = async (division: 1 | 2) => (await a.run('table', { division })).table.reduce((n, r) => n + r.played, 0) / 2;
-  assert.equal(s.seasons[0].results.length, await played(1)); assert.equal(s.seasons[1].results.length, await played(2)); assert.ok(s.seasons[0].results.length >= 41); assert.equal(s.seats[0]!.reports.size, 5);
+  assert.equal(s.seasons[0].results.length, await played(1)); assert.equal(s.seasons[1].results.length, await played(2)); assert.ok(s.seasons[0].results.length >= 33); assert.equal(s.seats[0]!.reports.size, 5);
   db.close();
 });
 test('hidden numbers never leave the server', async () => {
@@ -43,7 +43,7 @@ test('hidden numbers never leave the server', async () => {
   await g.run('new', start); await g.run('quick', undefined);
   const row = (await g.run('squad', undefined))[12]!, card = await g.run('player', { id: row.id }), all = JSON.stringify([await g.run('home', undefined), await g.run('squad', undefined), card, await g.run('team', undefined), await g.run('world', undefined)]);
   assert.ok(!/"limits"|"potential"|"shrugs"|"teaches"/.test(all));
-  assert.ok(card.limit[1] - card.limit[0] >= 3);
+  assert.ok(card.limit![1] - card.limit![0] >= 3);
   assert.equal(card.needs.main, undefined, 'one match is not enough to know what he needs');
   const other = await g.run('player', { id: 11005 });
   assert.equal(other.hurts, undefined); assert.equal(other.needs.main, undefined);
@@ -58,6 +58,10 @@ test('wrong commands are refused in plain words and change nothing', async () =>
   const { sheet } = await g.run('team', undefined);
   await refuses(g.run('team.save', { sheet: { ...sheet, xi: sheet.xi.slice(1) } }), /eleven/);
   await refuses(g.run('team.try', { sheet: {} as typeof sheet }), /Unknown/);
+  // many teams in one question: the same answers as one by one, and nothing is saved
+  const other = { ...sheet, xi: [sheet.xi[0]!, sheet.xi[2]!, sheet.xi[1]!, ...sheet.xi.slice(3)] };
+  assert.deepEqual(await g.run('team.tries', { sheets: [sheet, other] }), [(await g.run('team.try', { sheet })).tonight, (await g.run('team.try', { sheet: other })).tonight]);
+  await refuses(g.run('team.tries', { sheets: Array(41).fill(sheet) }), /Forty/);
   await refuses(g.run('nonsense' as 'home', undefined), /Unknown command/);
   await refuses(g.run('live.skip', undefined), /No match/);
   assert.deepEqual((await g.run('team', undefined)).sheet, sheet);
@@ -67,10 +71,10 @@ test('a live match: kick off, change things, finish, and find it saved', async (
   const g = make('e'), news: string[] = [];
   let over: (() => void) | undefined;
   const ended = new Promise<void>((r) => { over = r; });
-  g.tell = (n) => { news.push(n.type); if (n.type === 'frames') { assert.equal((n.data.byteLength - FRAME.header * 8) % (FRAME.size * 2), 0); assert.ok(new Int16Array(n.data, FRAME.header * 8)[44]! > 0, 'the ball is where it should be'); } if (n.type === 'over') over!(); };
+  g.tell = (n) => { news.push(n.type); if (n.type === 'frames') { assert.equal((n.data.byteLength - FRAME.header * 8) % (FRAME.size * 2), 0); const x = new Int16Array(n.data, FRAME.header * 8)[44]!; /* it may lie behind a goal line */ assert.ok(x > -1000 && x < 11500 && x !== 0, 'the ball is where it should be'); } if (n.type === 'over') over!(); };
   await g.run('new', start);
   const s = await g.run('kickoff', undefined);
-  assert.equal(s.players[0].length, 11); assert.equal(s.others.length, 19);
+  assert.equal(s.players[0].length, 11); assert.equal(s.others.length, 15);
   await refuses(g.run('quick', undefined), /already being played/);
   await refuses(g.run('team.save', { sheet: (await g.run('team', undefined)).sheet }), /being played/);
   await g.run('live.speed', { speed: 4 });
@@ -117,7 +121,7 @@ test('looking at a club during a match does not freeze its overall', async () =>
 });
 test('days: Continue goes to the next match, the calendar shows the month, and the date is kept', async () => {
   const g = make('days');
-  await g.run('new', start);
+  await g.run('new', start); await g.run('scouts', { stops: false });
   const h = await g.run('home', undefined), next = h.next!;
   assert.equal(h.date, h.today.date); assert.equal(h.week.length, 7); assert.ok(next.date > h.date);
   const half = (await g.run('calendar', { month: h.date.slice(0, 7) })).find((d) => d.date > h.date && d.date < next.date)!;
@@ -133,26 +137,27 @@ test('days: Continue goes to the next match, the calendar shows the month, and t
   const file = (await g.run('saves', undefined))[0]!.file; await g.run('close', undefined); assert.equal((await g.run('open', { file })).date, d);
 });
 test('a weekend in kick-off order: results come in as the hours pass, before and after your match', async () => {
+  // a club that does not open the season, so that others have finished before
   const g = make('weekend');
-  await g.run('new', start);
+  await g.run('new', { ...start, club: 4 }); await g.run('scouts', { stops: false });
   const steps = await g.run('continue', undefined), h = await g.run('home', undefined), mine = h.next!, at = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
   assert.equal(h.kickoff, true); assert.equal(h.date, mine.date); assert.equal(h.clock, at(mine.time)); assert.equal(steps.at(-1)!.clock, at(mine.time));
   await refuses(g.run('continue', undefined), /time for your match/);
-  // what kicked off before is in, and nothing after
-  const round = [...(await g.run('fixtures', { round: 1, division: 1 })), ...(await g.run('fixtures', { round: 1, division: 2 }))], key = (f: { date: string; time: string }) => `${f.date} ${f.time}`;
-  for (const f of round) assert.equal(!!f.score, key(f) < key(mine), `${key(f)} against ${key(mine)}`);
+  // what is over before is in, and nothing else
+  const round = [...(await g.run('fixtures', { round: 1, division: 1 })), ...(await g.run('fixtures', { round: 1, division: 2 }))], key = (f: { date: string; time: string }) => `${f.date} ${f.time}`, over = (f: { date: string; time: string }) => f.date < mine.date || (f.date === mine.date && at(f.time) + 110 <= at(mine.time));
+  for (const f of round) assert.equal(!!f.score, over(f), `${key(f)} against ${key(mine)}`);
   const came = steps.flatMap((d) => d.results ?? []); assert.equal(came.length, round.filter((f) => f.score).length); assert.ok(came.length > 0);
   for (const d of steps) for (const f of d.results ?? []) assert.equal(d.clock, at(f.time) + 110, 'a result comes in at the final whistle');
   // after your match the rest of the weekend comes in with the next Continue
   await g.run('quick', undefined);
-  const later = round.filter((f) => key(f) > key(mine)).length, after = await g.run('continue', undefined);
+  const later = round.filter((f) => !over(f) && f.home !== mine.home).length, after = await g.run('continue', undefined);
   assert.equal(after.flatMap((d) => d.results ?? []).filter((f) => f.round === 1).length, later);
   assert.equal((await g.run('home', undefined)).round, 1);
   assert.equal((await g.run('table', { division: 2 })).table.every((r) => r.played >= 1), true);
 });
 test('a match that kicked off before yours and is still going is played beside yours, and the clock stops at your kick-off', async () => {
   const g = make('beside');
-  await g.run('new', start);
+  await g.run('new', start); await g.run('scouts', { stops: false });
   for (let i = 0; i < 12; i++) {
     await g.run('continue', undefined).catch(() => undefined);
     const h = await g.run('home', undefined), mine = h.next!, at = Number(mine.time.slice(0, 2)) * 60 + Number(mine.time.slice(3));

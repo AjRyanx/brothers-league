@@ -1,0 +1,76 @@
+18240 matches with 1347 tactics in 1804 seconds.
+For comparison, AI managers with players 8 points better: 1.94 ±0.10 points a match (74 over 38), won 57% drew 21% lost 21%, goals 1.85:1.03, chances 2.06:1.29 xG, energy left 66, 648 matches
+
+1. High press 5-3-2 > 4-4-2: Broken. Like having players 12.3 ±1.8 points better
+   2.01 ±0.09 points a match (77 over 38), won 60% drew 20% lost 20%, goals 2.20:1.18, chances 2.68:1.43 xG, energy left 61, 810 matches
+   Goals a match better or worse than each style: possession +1.09, counter-attack +1.48, high press +1.02, balanced +1.07, low block +1.67, gegenpress +0.94
+
+2. High press 5-3-2 > 4-4-2 2: Broken. Like having players 12.2 ±1.8 points better
+   1.93 ±0.09 points a match (73 over 38), won 57% drew 21% lost 22%, goals 2.25:1.26, chances 2.70:1.45 xG, energy left 61, 810 matches
+   Goals a match better or worse than each style: possession +0.89, counter-attack +1.75, high press +0.94, balanced +0.99, low block +1.90, gegenpress +0.72
+
+3. Balanced 5-3-2 > 4-4-2: Broken. Like having players 11.2 ±1.6 points better
+   1.94 ±0.09 points a match (74 over 38), won 56% drew 25% lost 19%, goals 1.96:1.05, chances 2.45:1.31 xG, energy left 66, 810 matches
+   Goals a match better or worse than each style: possession +0.85, counter-attack +1.74, high press +0.82, balanced +0.93, low block +1.53, gegenpress +0.73
+
+What does it: put back to normal in the best one, it loses this many goals a match
+   −0.12 ±0.20  Attacking ideas
+   −0.07 ±0.20  Where you start: At their box
+   −0.04 ±0.19  Which way: Both flanks
+   −0.02 ±0.20  When you lose it: Win it back
+   +0.02 ±0.21  Personal instructions
+   +0.05 ±0.22  Jobs without the ball
+   +0.07 ±0.21  Mentality: Positive
+   +0.10 ±0.20  Patience: Work it in
+   +0.14 ±0.19  Shape with the ball
+   +0.18 ±0.20  Roles with the ball
+
+What the engine rewards and punishes, over every tactic tried (goals a match, the surest ones)
+   +0.15 ±0.11  When you lose it: Win it back
+   −0.12 ±0.12  When they press you: Go over it
+   −0.14 ±0.13  Wide free kicks: Short
+   −0.15 ±0.12  Tempo: Fast
+   −0.20 ±0.19  Striker: goes 0
+   −0.20 ±0.12  Defensive line: Deep
+
+High press 5-3-2 > 4-4-2
+  0 GK goalkeeper (defend) / goalkeeper
+  1 LM inside forward (attack) / press, goes into the box, simple
+  2 LB inverted full-back / hold shape, goes stays back, risk
+  3 CB ball-playing defender (defend) / step out, short
+  4 CB central defender (defend) / hold shape, behind
+  5 RB inverted full-back (defend) / press
+  6 CM central midfielder / screen, risk
+  7 CM ball-winner (defend) / screen, risk
+  8 RM inside forward / screen
+  9 ST complete forward (attack) / hold shape, shoot less
+  10 ST complete forward / track back, inside
+  Mentality: Positive, Tempo: Slow, Passing: Direct, How hard you press: Hunt, Defensive line: High, Side to side: Tight, When you lose it: Win it back, From the keeper: Short, When they press you: Play through it, Which way: Both flanks, Taking men on: Seldom, Patience: Work it in, Crosses from: Early, Kind of cross: Low, Long shots: Seldom, Full-backs: Stay back, Where you start: At their box, Push them: Inside, Marking: Near the ball, Your corners: Short, Defending corners: Zones, Men held back at your corners: One, Men left upfield at theirs: Two, Idea: Through ball, Idea: Late runners
+
+High press 5-3-2 > 4-4-2 2
+  0 GK goalkeeper (defend) / goalkeeper
+  1 LM inside forward (attack) / press, goes into the box
+  2 LB inverted full-back / hold shape, goes stays back, risk
+  3 CB ball-playing defender (defend) / step out, short
+  4 CB ball-playing defender (defend) / hold shape, behind
+  5 RB inverted full-back (defend) / press, goes into the box
+  6 CM ball-winner / hold shape
+  7 CM ball-winner (defend) / screen, risk
+  8 RM inside forward / hold shape
+  9 ST complete forward (attack) / hold shape, shoot less
+  10 ST complete forward / track back, inside
+  Mentality: Positive, Tempo: Slow, How hard you press: Hunt, Defensive line: High, Side to side: Tight, When you lose it: Win it back, From the keeper: Short, When they press you: Play through it, Which way: Both flanks, Taking men on: Seldom, Patience: Work it in, Crosses from: Early, Kind of cross: Low, Full-backs: Stay back, Where you start: At their box, Push them: Inside, Marking: Near the ball, Your corners: Short, Defending corners: Zones, Men held back at your corners: One, Men left upfield at theirs: Two, Idea: Through ball, Idea: Late runners
+
+Balanced 5-3-2 > 4-4-2
+  0 GK goalkeeper / goalkeeper
+  1 LM inside forward (attack) / press, goes into the box, simple
+  2 LB inverted full-back / hold shape, goes stays back, risk
+  3 CB ball-playing defender (defend) / step out, short
+  4 CB ball-playing defender (defend) / hold shape, behind
+  5 RB inverted full-back (defend) / press, goes into the box
+  6 CM central midfielder / hold shape
+  7 CM ball-winner (defend) / screen, risk
+  8 RM inside forward / screen, inside
+  9 ST complete forward (attack) / hold shape
+  10 ST complete forward / track back, inside
+  Mentality: Positive, Width: Narrow, Tempo: Slow, Passing: Direct, Defensive line: High, Side to side: Tight, When you lose it: Win it back, From the keeper: Short, When they press you: Play through it, Which way: Both flanks, Changing sides: Rarely, Taking men on: Seldom, Patience: Work it in, Crosses from: Early, Kind of cross: Low, Where you start: At their box, Push them: Inside, What starts it: A mistake, Marking: Near the ball, Your corners: Short, Wide free kicks: Near post, Defending corners: Zones, Men held back at your corners: One, Men left upfield at theirs: Two, Idea: Through ball, Idea: Late runners

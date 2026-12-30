@@ -1,0 +1,30 @@
+/** Plans A, B and C on the Team page: which one is open, which one starts the match, and when they change by themselves */
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { PLAN_KEYS, type PlanLetter, type Rule } from '@bl/engine';
+import type { PlanLabel, TeamView } from '@bl/server/protocol';
+
+export function PlansBox({ view, dirty, open, start, rename, copy, load, drop, keep, toFile, fromFile, shut }: { view: TeamView; dirty: boolean; open: (p: PlanLetter) => void; start: (p: PlanLetter) => void; rename: (p: PlanLetter, name: string) => void; copy: (to: PlanLetter) => void; load: (n: string) => void; drop: (n: string) => void; keep: (n: string) => void; /** the team on the screen as a file on this computer, and a file put onto it */ toFile: (n: string) => void; fromFile: (f: File) => void; shut: () => void }) {
+  const [name, setName] = useState(''), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const away = (e: PointerEvent) => { if (!box.current?.parentElement?.contains(e.target as Node)) shut(); }; addEventListener('pointerdown', away); return () => removeEventListener('pointerdown', away); });
+  const here = view.plans.find((p) => p.key === view.plan)!, wait = dirty ? 'Save or undo your changes first' : undefined;
+  return <div className="popin plans" role="dialog" aria-label="Your plans" ref={box}>
+    <h3>For the match</h3>
+    <ul>{view.plans.map((p) => <li key={p.key} data-on={p.key === view.plan || undefined}><button aria-pressed={p.key === view.plan} disabled={!!wait && p.key !== view.plan} title={wait} onClick={() => open(p.key)}><i>{p.key}</i><span><b>{p.name}</b><small>{p.shape ?? 'Empty. Open it to make one'}</small></span></button>{p.key === view.starts ? <em>Starts the match</em> : p.shape ? <button className="link" disabled={!!wait} title={wait} onClick={() => start(p.key)}>Start with it</button> : <span />}</li>)}</ul>
+    {dirty ? <p className="soft small">Save or undo your changes to open another plan.</p> : <p className="soft small">During a match one click changes from one to another.</p>}
+    <label className="row"><span className="soft small">Name of plan {here.key}</span><input key={`${here.key}/${here.name}`} defaultValue={here.name} maxLength={24} aria-label={`Name of plan ${here.key}`} onBlur={(e) => { const v = e.target.value.trim(); if (v !== here.name) rename(here.key, v === `Plan ${here.key}` ? '' : v); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label>
+    <div className="row wrap">{view.plans.filter((p) => p.key !== view.plan).map((p) => <button key={p.key} className="bt" onClick={() => copy(p.key)}>{p.shape ? `Replace ${p.key} with this` : `Copy this to ${p.key}`}</button>)}</div>
+    <h3>Kept for later</h3>
+    {view.presets.length ? <ul>{view.presets.map((n) => <li key={n} className="saved"><button title="Puts it on the board" onClick={() => load(n)}><b>{n}</b></button><button className="shut" aria-label={`Delete ${n}`} onClick={() => drop(n)}>×</button></li>)}</ul> : <p className="soft small">Keep what is on the screen under a name, and bring it back with one click.</p>}
+    <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) keep(name.trim()); }}><input value={name} maxLength={30} placeholder="Name this one" aria-label="Name for these tactics" onChange={(e) => setName(e.target.value)} /><button className="go" disabled={!name.trim()}>Keep</button></form>
+    <div className="row wrap files"><button type="button" className="bt" title="A file you can keep, take to another league or give to a brother" onClick={() => toFile(name.trim() || (here.name === `Plan ${here.key}` ? 'My tactic' : here.name))}>Save as a file</button><label className="bt" title="A tactic file from anywhere. It goes onto the board; nothing is saved until you save it">Load a file<input type="file" className="sr" accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) fromFile(f); }} /></label></div>
+  </div>;
+}
+const WHEN: [Rule['when'], string][] = [['losing', 'losing'], ['drawing', 'drawing'], ['winning', 'winning']], MINUTES = [30, 45, 55, 60, 65, 70, 75, 80, 85];
+/** "If we are losing after 75 minutes, use plan B." */
+export function Rules({ rules, plans, starts, onChange }: { rules: Rule[]; plans: PlanLabel[]; starts: PlanLetter; onChange: (r: Rule[]) => void }): ReactNode {
+  const full = plans.filter((p) => p.shape), other = full.find((p) => p.key !== starts), free = WHEN.find(([w]) => !rules.some((r) => r.when === w)), set = (i: number, v: Partial<Rule>) => onChange(rules.map((r, k) => (k === i ? { ...r, ...v } : r)));
+  return <fieldset className="rules"><legend>Change plan by itself</legend>
+    {rules.map((r, i) => <p key={i}>If we are <select aria-label="Case" value={r.when} onChange={(e) => set(i, { when: e.target.value as Rule['when'] })}>{WHEN.filter(([w]) => w === r.when || !rules.some((q) => q.when === w)).map(([w, t]) => <option key={w} value={w}>{t}</option>)}</select> after <select aria-label="Minute" value={r.after} onChange={(e) => set(i, { after: Number(e.target.value) })}>{MINUTES.map((m) => <option key={m} value={m}>{m}</option>)}</select> minutes, use <select aria-label="Plan" value={r.use} onChange={(e) => set(i, { use: e.target.value as PlanLetter })}>{PLAN_KEYS.filter((k) => full.some((p) => p.key === k)).map((k) => <option key={k} value={k}>{plans.find((p) => p.key === k)!.name}</option>)}</select><button type="button" className="shut" aria-label="Take this rule away" onClick={() => onChange(rules.filter((_, k) => k !== i))}>×</button></p>)}
+    {!other ? <p className="soft small">Make a plan B first, under “Plan” at the top. Then your team can change to it by itself.</p> : <>{rules.length < 2 && free && <button type="button" className="bt" onClick={() => onChange([...rules, { when: free[0], after: 75, use: other.key }])}>Add a rule</button>}<p className="soft small">Each rule works once in a match. Change the plan yourself and they stop. They also count when you are away.</p></>}
+  </fieldset>;
+}

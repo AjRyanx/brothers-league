@@ -27,21 +27,28 @@ test('no player is only a shadow, however slowly the pictures are made', { skip:
   const dir = mkdtempSync(join(tmpdir(), 'bl-players-')), pages = join(dir, 'dist');
   await build({ root: fileURLToPath(new URL('..', import.meta.url)), logLevel: 'error', build: { outDir: pages } });
   const site = await serve(new Game(join(dir, 'saves')), pages, 0, { log: () => {} }), browser = await chromium.launch({ executablePath: browserPath!, headless: true });
+  site.room.game.walk = 0;
   try {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     p.setDefaultTimeout(20_000);
     await p.addInitScript(spy(ATLAS.w, ATLAS.h));
+    // the drawn players, see men.test.ts for the others
+    await p.addInitScript(() => localStorage.setItem('bl.players', 'drawn'));
     await p.goto(`http://localhost:${site.port}`);
     await p.getByRole('button', { name: 'New game' }).click();
     await p.getByPlaceholder('Manager').fill('Test');
     await p.locator('.pickclub button').nth(2).click();
     await p.locator('button.go.big').click();
-    await p.waitForSelector('.versus');
+    await p.waitForSelector('.hero');
+    // straight to the matches: the transfer window has tests of its own
+    await site.room.game.run('scouts', { stops: false }, 1);
     // to the day of the first match
     await p.getByRole('button', { name: 'Continue' }).click();
     await p.locator('header').getByRole('button', { name: 'Quick result' }).waitFor({ timeout: 60_000 });
     await p.locator('header .ready').click();
     await p.waitForSelector('.stage canvas');
+    // a picture is sent when its man is first in sight, and only this camera has all 22 in sight
+    await p.locator('.controls').getByText('Tactical', { exact: true }).click();
     const seen = () => p.evaluate(() => { const all = [...(window as unknown as { sent: Map<unknown, boolean> }).sent.values()]; return { all: all.length, full: all.filter(Boolean).length }; });
     let s = await seen();
     for (const end = Date.now() + 15_000; (s.full < 22 || s.full < s.all) && Date.now() < end; s = await seen()) await p.waitForTimeout(300);

@@ -1,0 +1,72 @@
+12180 matches with 740 tactics in 1804 seconds.
+For comparison, AI managers with players 8 points better: 2.09 ±0.12 points a match (79 over 38), won 64% drew 16% lost 20%, goals 2.96:1.56, chances 2.84:1.65 xG, energy left 64, 450 matches
+
+1. Counter-attack 3-5-2 > 4-2-4: Broken. Like having players 13.1 ±1.8 points better
+   2.40 ±0.09 points a match (91 over 38), won 76% drew 12% lost 12%, goals 3.92:1.77, chances 3.88:1.88 xG, energy left 60, 564 matches
+   Goals a match better or worse than each style: possession +1.55, counter-attack +2.36, high press +1.98, balanced +1.58, low block +2.97, gegenpress +1.71
+
+2. Counter-attack 3-5-2 > 4-2-4 2: Broken. Like having players 12.8 ±1.7 points better
+   2.37 ±0.09 points a match (90 over 38), won 75% drew 13% lost 13%, goals 3.90:1.79, chances 3.78:1.83 xG, energy left 60, 558 matches
+   Goals a match better or worse than each style: possession +1.61, counter-attack +2.34, high press +2.02, balanced +1.58, low block +2.99, gegenpress +1.36
+
+3. Counter-attack 3-5-2 > 4-2-4 3: Broken. Like having players 11.8 ±1.6 points better
+   2.24 ±0.10 points a match (85 over 38), won 70% drew 14% lost 16%, goals 3.77:1.88, chances 3.72:1.91 xG, energy left 60, 558 matches
+   Goals a match better or worse than each style: possession +1.53, counter-attack +2.53, high press +1.29, balanced +1.47, low block +2.76, gegenpress +1.36
+
+What does it: put back to normal in the best one, it loses this many goals a match
+   −0.65 ±0.24  Set pieces
+   −0.44 ±0.27  When you lose it: Win it back
+   −0.26 ±0.28  Which way: Both flanks
+   −0.24 ±0.28  Attacking ideas
+   −0.20 ±0.29  Jobs without the ball
+   −0.20 ±0.26  Personal instructions
+   −0.03 ±0.29  Side to side: Tight
+   −0.02 ±0.27  Tempo: Slow
+   +0.19 ±0.27  Taking men on: Often
+   +0.19 ±0.26  Shape with the ball
+
+What the engine rewards and punishes, over every tactic tried (goals a match, the surest ones)
+   +0.16 ±0.14  When you lose it: Win it back
+   −0.19 ±0.16  Patience: Work it in
+
+Counter-attack 3-5-2 > 4-2-4
+  0 GK goalkeeper (defend) / goalkeeper
+  1 CB central defender (defend) / step out, roam
+  2 CB ball-playing defender (defend) / step out
+  3 RB inverted full-back / step out, shoot less
+  4 LB full-back / tuck in
+  5 LW winger (attack) / hold shape, goes joins in, behind
+  6 DM central midfielder (attack) / press, risk
+  7 DM deep playmaker (defend) / press, inside
+  8 RW inside forward (attack) / tuck in, behind
+  9 ST complete forward / stay up, wide
+  10 ST complete forward (attack) / track back, shoot more
+  Mentality: Attacking, Width: Wide, Tempo: Slow, Passing: Short, Defensive line: Deep, Side to side: Tight, When you win it: Break fast, When you lose it: Win it back, From the keeper: Short, Extra man at the back: A full-back, When they press you: Play through it, Which way: Both flanks, Changing sides: Rarely, Taking men on: Often, Patience: Work it in, Crosses from: Early, Aim for: Near post, Where you start: Your half, What starts it: A central pass, Marking: Near the ball, Your corners: Crowd the keeper, Idea: Overlap, Idea: Underlap, Idea: Late runners
+
+Counter-attack 3-5-2 > 4-2-4 2
+  0 GK sweeper keeper / goalkeeper
+  1 CB central defender (defend) / step out
+  2 CB ball-playing defender (defend) / step out
+  3 RB inverted full-back / hold shape, shoot less
+  4 LB full-back / hold shape
+  5 LW winger (attack) / hold shape, goes joins in, behind
+  6 DM central midfielder (attack) / press, risk
+  7 DM deep playmaker (defend) / press, inside
+  8 RW inside forward (attack) / tuck in, goes joins in, behind
+  9 ST complete forward / stay up, wide
+  10 ST deep-lying forward / track back, shoot more
+  Mentality: Attacking, Width: Wide, Tempo: Slow, Passing: Short, Defensive line: Deep, Side to side: Tight, When you win it: Break fast, When you lose it: Win it back, Extra man at the back: A full-back, When they press you: Play through it, Which way: Both flanks, Changing sides: Rarely, Taking men on: Often, Patience: Work it in, Crosses from: Early, Aim for: Near post, Where you start: Your half, What starts it: A central pass, Marking: Near the ball, Your corners: Crowd the keeper, Idea: Overlap, Idea: Late runners, Idea: Underlap
+
+Counter-attack 3-5-2 > 4-2-4 3
+  0 GK goalkeeper (defend) / goalkeeper
+  1 CB ball-playing defender (defend) / step out, roam
+  2 CB ball-playing defender (defend) / step out
+  3 RB inverted full-back / step out, shoot less
+  4 LB inverted full-back / tuck in
+  5 LW winger (attack) / hold shape, goes joins in, behind
+  6 DM central midfielder (attack) / press, risk
+  7 DM deep playmaker (defend) / press, inside
+  8 RW inside forward (attack) / tuck in, behind
+  9 ST deep-lying forward / stay up
+  10 ST complete forward (attack) / track back, shoot more
+  Mentality: Attacking, Width: Wide, Tempo: Slow, Passing: Short, Defensive line: Deep, Side to side: Tight, When you win it: Break fast, When you lose it: Win it back, From the keeper: Short, Extra man at the back: A full-back, When they press you: Play through it, Which way: Both flanks, Changing sides: Rarely, Taking men on: Often, Patience: Work it in, Crosses from: Early, Aim for: Near post, Where you start: Your half, What starts it: A central pass, Marking: Near the ball, Your corners: Crowd the keeper, Idea: Overlap, Idea: Underlap, Idea: Late runners

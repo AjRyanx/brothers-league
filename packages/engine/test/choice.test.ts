@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRng } from '@bl/shared';
-import { assistantSheet, choiceOf, closeRound, explain, makeWorld, openRound, pairUp, playReady, repair, type Season, SHAPES, type Sheet, sheetProblems, startSeason, tableOf, teamTonight } from '../src/index.ts';
+import { assistantSheet, choiceOf, closeRound, explain, makeWorld, openRound, pairUp, playReady, repair, type Season, SHAPES, type Sheet, sheetProblems, startSeason, settingsOf, tableOf, teamTonight, whoDoes, wholeSheet } from '../src/index.ts';
 
 const world = () => makeWorld(createRng('choice'), 'choice');
 const round = (s: Season, id: number, x: Sheet) => closeRound(s, openRound(s, new Map([[id, choiceOf(s, id, x)]])).map((ready) => ({ ready, match: playReady(ready) })));
@@ -22,7 +22,7 @@ test('the assistant always picks a legal team, in every pair of shapes', () => {
 test('broken and hostile team sheets are refused with a reason', () => {
   const s = startSeason(world(), 1, [9]), x = assistantSheet(s, 9), bad = (change: Partial<Sheet>) => assert.ok(sheetProblems(s, 9, { ...x, ...change }).length > 0, JSON.stringify(change).slice(0, 80));
   bad({ xi: x.xi.slice(1) }); bad({ xi: [...x.xi.slice(0, 10), x.xi[0]!] }); bad({ xi: [...x.xi.slice(0, 10), 999999] }); bad({ xi: [...x.xi.slice(0, 10), s.clubs.get(10)!.squad[3]!.id] });
-  for (const f of ['9-0-1', '', '11 12', '11 11 12 13 14 15 31 32 33 54', '11 12 14 15 31 32 34 35 52 56', '11 12 14 15 31 32 34 35 52 54 55', 7 as unknown as string, 'constructor']) { bad({ form: f }); bad({ formIn: f }); bad({ base: f }); } bad({ captain: 14 }); bad({ roles: x.roles.map(() => 'poacher' as const) }); bad({ plan: { ...x.plan, tempo: 7 as 0 } }); bad({ plan: { ...x.plan, ment: 5 } }); bad({ asks: [[3, ['hard', 'feet', 'wide']]] }); bad({ asks: [[3, ['fly' as 'wide']]] });
+  for (const f of ['9-0-1', '', '11 12', '11 11 12 13 14 15 31 32 33 54', '11 12 14 15 31 32 34 35 52 56', '11 12 14 15 31 32 34 35 52 54 55', 7 as unknown as string, 'constructor']) { bad({ form: f }); bad({ formIn: f }); bad({ base: f }); } bad({ captain: 14 }); bad({ roles: x.roles.map(() => 'poacher' as const) }); bad({ plan: { ...x.plan, tempo: 7 as 0 } }); bad({ plan: { ...x.plan, ment: 5 } }); bad({ asks: [[3, ['hard', 'hard']]] }); bad({ asks: [[3, ['fly' as 'wide']]] });
   assert.ok(sheetProblems(s, 9, null as unknown as Sheet).length);
   s.players.get(x.xi[4]!)!.injured = 2;
   assert.match(sheetProblems(s, 9, x).join(), /injured/);
@@ -53,4 +53,10 @@ test('reasons never claim something that did not happen', () => {
   assert.match(coach(), /does not feel/);
   m.trust = 0.2;
   assert.match(coach(), /was left out/);
+});
+test('a save from before Who does what: Get forward and Hold back become places in it', () => {
+  const s = startSeason(world(), 1, [9]), x = assistantSheet(s, 9, '4-4-2', 'balanced'), old = structuredClone(x) as Sheet; delete old.far; delete old.near; for (const k of ['ideas', 'patience', 'longShots', 'crossFrom', 'crossKind', 'crossAim'] as const) delete old.plan[k];
+  old.asks = [[6, ['hold', 'risk']], [1, ['forward']]];
+  const now = wholeSheet(old); assert.deepEqual(now.asks, [[6, ['risk']]]); assert.deepEqual(sheetProblems(s, 9, now), []);
+  const was = whoDoes(settingsOf(old)), is = whoDoes(settingsOf(now)); assert.equal(is[6]!.far, Math.max(0, was[6]!.far - 1)); assert.equal(is[1]!.far, Math.min(3, was[1]!.far + 1));
 });

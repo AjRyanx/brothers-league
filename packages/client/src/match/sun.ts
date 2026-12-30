@@ -22,7 +22,7 @@ export interface Shadow { x: number; z: number; /** in men */ long: number; dark
 const COLOURS = ['top', 'low', 'glow', 'sun', 'air', 'earth', 'men', 'crowd', 'land', 'town'] as const, SUMS = ['warm', 'power', 'fill'] as const;
 type Mood = Record<(typeof COLOURS)[number], Rgb> & Record<(typeof SUMS)[number], number>;
 /** `top`, `low` and `glow`: the sky, the horizon, and the sky around the sun. `sun`, `air`, `earth`: the light itself, from above and from below. The rest are tints. `warm`: how strong the glow is, `power`: the sun, `fill`: the light from everywhere. */
-export interface Light extends Mood { from: [number, number, number]; /** how far the floodlights are up, 0 to 1 */ lamps: number; stars: number; /** the sun's shadow, then one from each mast */ shadows: Shadow[] }
+export interface Light extends Mood { from: [number, number, number]; /** degrees the sun really stands above the horizon: `from` never lies so flat */ high: number; /** how far the floodlights are up, 0 to 1 */ lamps: number; stars: number; /** the sun's shadow, then one from each mast */ shadows: Shadow[] }
 
 const mood = (c: string, warm: number, power: number, fill: number): Mood => ({ ...(Object.fromEntries(c.split(' ').map((h, i) => [COLOURS[i], rgb(h)])) as Record<(typeof COLOURS)[number], Rgb>), warm, power, fill });
 /** by how high the sun stands */
@@ -42,7 +42,7 @@ export function lightAt(date: string, clock: number): Light {
   for (const n of SUMS) m[n] = a[n] + (b[n] - a[n]) * w;
   // they go on well before it is dark, and count for more the darker it gets
   const lamps = cl((7 - s.high) / 12), up = Math.tan(cl(s.high, 16, 70) / DEG);
-  return { ...m, from: [s.x * 90, up * 90, s.z * 90], lamps, stars: cl((-4 - s.high) / 6), shadows: [
+  return { ...m, high: s.high, from: [s.x * 90, up * 90, s.z * 90], lamps, stars: cl((-4 - s.high) / 6), shadows: [
     // the lower the sun the longer the shadows, until the stands are in its way
     { x: -s.x, z: -s.z, long: cl(1 / Math.tan(cl(s.high, 3, 80) / DEG), 0.5, 3), dark: 0.29 * cl(s.high / 6) },
     ...MASTS.map(([x, z, long, dark]) => ({ x: x * 0.86, z: z * 0.51, long, dark: dark * cl((3 - s.high) / 8) })),

@@ -1,0 +1,74 @@
+9330 matches with 730 tactics in 1807 seconds.
+For comparison, AI managers with players 8 points better: 2.09 ±0.15 points a match (79 over 38), won 64% drew 16% lost 20%, goals 2.93:1.51, chances 2.84:1.63 xG, energy left 65, 282 matches
+
+1. High press 5-3-2 > 3-5-2 3: Overpowered. Like having players 8.6 ±1.6 points better
+   2.15 ±0.13 points a match (82 over 38), won 66% drew 16% lost 18%, goals 2.90:1.57, chances 3.08:1.72 xG, energy left 60, 348 matches
+   Goals a match better or worse than each style: possession +1.17, counter-attack +1.65, high press +1.13, balanced +1.23, low block +1.93, gegenpress +1.01
+
+2. High press 5-3-2 > 3-5-2: Overpowered. Like having players 8.4 ±1.5 points better
+   2.07 ±0.13 points a match (79 over 38), won 64% drew 14% lost 21%, goals 2.89:1.68, chances 3.02:1.68 xG, energy left 61, 354 matches
+   Goals a match better or worse than each style: possession +1.14, counter-attack +1.86, high press +1.10, balanced +1.18, low block +2.04, gegenpress +0.58
+
+3. High press 5-3-2 > 3-5-2 2: Overpowered. Like having players 8.4 ±1.6 points better
+   2.07 ±0.13 points a match (79 over 38), won 63% drew 17% lost 20%, goals 2.93:1.75, chances 3.17:1.82 xG, energy left 61, 348 matches
+   Goals a match better or worse than each style: possession +1.25, counter-attack +1.82, high press +0.69, balanced +1.07, low block +2.00, gegenpress +1.03
+
+What does it: put back to normal in the best one, it loses this many goals a match
+   −0.38 ±0.31  Patience: Early
+   −0.35 ±0.28  When they press you: Play through it
+   −0.23 ±0.29  When you lose it: Win it back
+   −0.22 ±0.29  Tempo: Slow
+   −0.19 ±0.30  Kind of cross: Low
+   −0.17 ±0.28  Taking men on: Seldom
+   −0.15 ±0.30  Set pieces
+   −0.09 ±0.29  Shape with the ball
+   −0.02 ±0.29  Shape without the ball
+   +0.18 ±0.30  Mentality: Defensive
+
+What the engine rewards and punishes, over every tactic tried (goals a match, the surest ones)
+   +0.13 ±0.12  When you lose it: Win it back
+   −0.15 ±0.13  Offside trap: On
+   −0.19 ±0.15  Tempo: Fast
+   −0.31 ±0.15  Idea: Target man
+
+High press 5-3-2 > 3-5-2 3
+  0 GK sweeper keeper / goalkeeper
+  1 LWB wing-back (attack) / hold shape, goes supports, feet
+  2 CB central defender (defend) / hold shape
+  3 CB central defender (defend) / hold shape
+  4 CM central midfielder / hold shape, goes into the box
+  5 RWB full-back / hold shape, goes into the box, feet
+  6 CM central midfielder / hold shape
+  7 DM anchor (defend) / screen, goes into the box
+  8 CB central defender (defend) / hold shape, shoot less
+  9 ST complete forward / track back
+  10 ST poacher (attack) / track back, risk
+  Mentality: Defensive, Width: Narrow, Tempo: Slow, Passing: Direct, How hard you press: Hunt, Side to side: Tight, When you win it: Break fast, When you lose it: Win it back, When they press you: Play through it, Changing sides: Rarely, Taking men on: Seldom, Patience: Early, Kind of cross: Low, Aim for: Far post, Shape backsStay: true, Marking: Near the ball, Your corners: Far post, Men held back at your corners: Three, Idea: Late runners, Idea: Through ball
+
+High press 5-3-2 > 3-5-2
+  0 GK goalkeeper / sweeper keeper
+  1 LWB full-back / tuck in, goes supports, feet
+  2 CB ball-playing defender / hold shape, goes stays back
+  3 CB central defender (defend) / hold shape
+  4 CM central midfielder / hold shape, goes into the box
+  5 RWB full-back / press, goes into the box, feet
+  6 CM central midfielder / hold shape
+  7 DM central midfielder / screen, goes into the box
+  8 CB central defender (defend) / hold shape, shoot less
+  9 ST poacher (attack) / track back
+  10 ST poacher (attack) / track back, shoot more
+  Mentality: Defensive, Width: Narrow, Tempo: Slow, Passing: Direct, How hard you press: Hunt, Side to side: Tight, When you win it: Break fast, When you lose it: Win it back, When they press you: Play through it, Changing sides: Rarely, Taking men on: Seldom, Patience: Early, Kind of cross: Low, Aim for: Far post, Push them: Inside, Marking: Near the ball, Your corners: Far post, Men held back at your corners: Three, Idea: Late runners, Idea: Through ball
+
+High press 5-3-2 > 3-5-2 2
+  0 GK sweeper keeper / goalkeeper
+  1 LWB full-back / hold shape, goes supports, feet
+  2 CB central defender (defend) / hold shape, hard
+  3 CB central defender (defend) / hold shape
+  4 CM central midfielder / hold shape, goes into the box
+  5 RWB full-back / hold shape, goes into the box, feet
+  6 CM central midfielder / hold shape
+  7 DM central midfielder / screen, goes into the box
+  8 CB central defender (defend) / hold shape, shoot less
+  9 ST complete forward / track back
+  10 ST poacher (attack) / track back, risk
+  Mentality: Defensive, Tempo: Slow, Passing: Direct, How hard you press: Hunt, Side to side: Tight, When you win it: Break fast, When you lose it: Win it back, When they press you: Play through it, Changing sides: Rarely, Taking men on: Seldom, Patience: Early, Kind of cross: Low, Aim for: Far post, Marking: Near the ball, Your corners: Crowd the keeper, Men held back at your corners: Three, Idea: Late runners, Idea: Through ball

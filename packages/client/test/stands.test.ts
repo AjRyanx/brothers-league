@@ -30,3 +30,12 @@ test('away fans have their own section, apart from the home fans', () => {
   assert.ok(who.some((w) => w[1] === 'steward'));
   assert.ok(![0, 2, 3, 4].some((k) => whoSits(k, east[0]!, 0.1, 0.9) === 'away'));
 });
+test('the players’ tunnel is open: nothing of the stand is in it, nobody sits there, and the rest stays as it was', () => {
+  const hole = { half: 2.08, high: 2.75 };
+  for (const level of [0, 1, 2, 3, 4]) {
+    const make = (h?: typeof hole) => { const s = { solid: new Shapes(), glow: new Shapes() }, g = buildStands([level, 2, 2, 2], () => s, { seats: ['#123456', '#234567'], aisle: '#ffffff' }, (k) => k === 0, h); return { seats: g.seats[0]!, at: s.solid.geometry() }; };
+    const open = make(hole), whole = make(), at = open.at.getAttribute('position'), index = open.at.getIndex()!;
+    for (let i = 0; i < index.count; i += 3) { const x = [0, 1, 2].map((k) => at.getX(index.getX(i + k))), y = [0, 1, 2].map((k) => at.getY(index.getX(i + k))), z = [0, 1, 2].map((k) => at.getZ(index.getX(i + k))); if (Math.max(...z) < -48.4) continue; assert.ok(Math.min(...x) >= hole.half - 0.51 || Math.max(...x) <= -hole.half + 0.51 || Math.min(...y) >= hole.high - 0.01, `level ${level}: something at ${x}, ${y}, ${z}`); }
+    assert.ok(open.seats.every((s) => Math.abs(s.x) > hole.half + 0.4 || s.y >= hole.high)); assert.ok(open.seats.length >= whole.seats.length - 50 && open.seats.length < whole.seats.length, `${open.seats.length} of ${whole.seats.length}`);
+  }
+});

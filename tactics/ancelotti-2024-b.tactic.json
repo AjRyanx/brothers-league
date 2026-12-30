@@ -1,0 +1,226 @@
+{
+  "format": "brothers-league-tactic",
+  "version": 1,
+  "name": "Madrid 2024: B comeback",
+  "notes": "For when you are losing late. Put a tall striker up front (slot 10).",
+  "style": "balanced",
+  "shape": {
+    "base": "11 12 14 15 23 32 34 43 51 54",
+    "withBall": "4-3-3",
+    "withoutBall": "4-3-3"
+  },
+  "players": [
+    {
+      "slot": 0,
+      "withBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 1,
+      "withBall": {
+        "position": "LB",
+        "role": "wing-back",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "LB",
+        "role": "press",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 2,
+      "withBall": {
+        "position": "CB",
+        "role": "central defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "cover",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 3,
+      "withBall": {
+        "position": "CB",
+        "role": "ball-playing defender",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "step out",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 4,
+      "withBall": {
+        "position": "RB",
+        "role": "wing-back",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "RB",
+        "role": "press",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 5,
+      "withBall": {
+        "position": "DM",
+        "role": "anchor",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "DM",
+        "role": "screen",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 6,
+      "withBall": {
+        "position": "CM",
+        "role": "advanced playmaker",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "press",
+        "duty": 0
+      },
+      "instructions": [
+        "risk"
+      ]
+    },
+    {
+      "slot": 7,
+      "withBall": {
+        "position": "CM",
+        "role": "box-to-box",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "press",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 8,
+      "withBall": {
+        "position": "LW",
+        "role": "inside forward",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "LW",
+        "role": "lead the press",
+        "duty": 0
+      },
+      "instructions": [
+        "behind"
+      ]
+    },
+    {
+      "slot": 9,
+      "withBall": {
+        "position": "RW",
+        "role": "winger",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "RW",
+        "role": "press",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 10,
+      "withBall": {
+        "position": "ST",
+        "role": "target forward",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "lead the press",
+        "duty": 0
+      }
+    }
+  ],
+  "instructions": {
+    "ment": 1,
+    "width": 2,
+    "tempo": 2,
+    "pass": 1,
+    "press": 2,
+    "line": 2,
+    "compact": 1,
+    "win": "counter",
+    "lose": "press",
+    "leads": 9,
+    "keeperBall": "mixed",
+    "extra": "none",
+    "pressed": "through",
+    "way": "flanks",
+    "switches": 2,
+    "takeOn": 2,
+    "patience": 1,
+    "crossFrom": "early",
+    "crossKind": "any",
+    "crossAim": "any",
+    "longShots": 1,
+    "start": "high",
+    "push": "any",
+    "trigger": "always",
+    "marking": "near",
+    "theirs": "any",
+    "trap": false
+  },
+  "ideas": [
+    {
+      "id": "late runners",
+      "often": true,
+      "who": 7
+    },
+    {
+      "id": "through ball",
+      "often": true,
+      "who": 8
+    },
+    {
+      "id": "overlap",
+      "often": true,
+      "who": 4
+    },
+    {
+      "id": "target man",
+      "often": true,
+      "who": 10
+    }
+  ],
+  "setPieces": {
+    "captain": 2,
+    "corners": 6,
+    "penalties": 9,
+    "cor": "near",
+    "wideFree": "far",
+    "directFree": "shoot",
+    "defCorner": "mixed",
+    "stayUp": 2,
+    "hold": 2,
+    "aim": 3
+  }
+}

@@ -39,7 +39,12 @@ const FITS: [RegExp, BadgeSymbol[]][] = [
 ];
 /** The symbol must stand out from the badge behind it */
 export const readable = (b: Badge): boolean => contrast(b.colours[0], b.colours[1]) >= 1.9;
-const same = (a: Badge, b: Badge) => a.shape === b.shape && a.symbol === b.symbol && a.colours[0] === b.colours[0];
+export const same = (a: Badge, b: Badge) => a.shape === b.shape && a.symbol === b.symbol && a.colours[0] === b.colours[0];
+/** A badge somebody put together himself. Nothing where it is not one. */
+export function cleanBadge(b: Badge | undefined): Badge | undefined {
+  if (!b || !Object.hasOwn(SHAPES_OF_BADGE, b.shape) || !Object.hasOwn(BADGE_PATTERNS, b.pattern) || !Object.hasOwn(SYMBOLS, b.symbol) || !Array.isArray(b.colours) || b.colours.length !== 2 || !b.colours.every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))) return undefined;
+  return { shape: b.shape, pattern: b.pattern, symbol: b.symbol, colours: [b.colours[0], b.colours[1]] };
+}
 /** One badge for each club, never two alike */
 export function makeBadges(clubs: readonly { name: string; colours: readonly [string, string] }[], key: string): Badge[] {
   const out: Badge[] = [], symbols = Object.keys(SYMBOLS) as BadgeSymbol[], shapes = Object.keys(SHAPES_OF_BADGE) as BadgeShape[], used = new Map<BadgeSymbol, number>();
@@ -55,7 +60,7 @@ export function makeBadges(clubs: readonly { name: string; colours: readonly [st
 }
 let uid = 0;
 /** Patterns that run behind the symbol get a plain disc, so it can always be read */
-const BUSY: BadgePattern[] = ['halves', 'quarters', 'stripes', 'sash', 'cross'];
+export const BUSY: BadgePattern[] = ['halves', 'quarters', 'stripes', 'sash', 'cross'];
 export function badgeSvg(b: Badge, width: number, name = ''): string {
   const i = `b${uid++}`, [a, c] = b.colours, d = SHAPES_OF_BADGE[b.shape], small = width < 30, pattern = small && b.pattern !== 'halves' && b.pattern !== 'plain' ? 'plain' : b.pattern, grow = small ? 1.18 : BUSY.includes(b.pattern) ? 0.92 : 1;
   return `<svg class="badge" width="${width}" height="${Math.round(width * 1.18)}" viewBox="0 0 100 118" role="img" aria-label="${name ? `${name} badge` : 'Badge'}"><clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})"><rect width="100" height="118" fill="${a}"/><path d="${BADGE_PATTERNS[pattern]}" fill="${c}" fill-rule="evenodd"/>${BUSY.includes(pattern) || pattern === 'border' ? `<circle cx="50" cy="59" r="33" fill="${a}"${pattern === 'border' ? '' : ` stroke="${c}" stroke-width="4"`}/>` : ''}<path transform="translate(${(50 * (1 - grow)).toFixed(1)} ${(59 * (1 - grow)).toFixed(1)}) scale(${grow})" d="${SYMBOLS[b.symbol]}" fill="${c}" fill-rule="evenodd"/></g><path d="${d}" fill="none" stroke="${a}" stroke-width="8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${small ? 5 : 3}"/><path d="${d}" fill="none" stroke="#0003" stroke-width="1"/></svg>`;

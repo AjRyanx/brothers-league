@@ -5,6 +5,7 @@ import { castIdeas, ideaFit } from '../match/attack.ts';
 import type { Pair } from '../match/free.ts';
 import { type Care, startOf } from '../match/defend.ts';
 import { type Duty, mannerIn, type RoleId, ROLES, rolesFor } from '../match/roles.ts';
+import { TUNED, type Tunables } from '../match/tunables.ts';
 import type { Actor, Ask, Formation, Match, Shape, Side, SquadPlayer, Tactics } from '../match/types.ts';
 import { fitAt, ratingIn } from '../players/ratings.ts';
 import { forMatch, type Lineup, pickLineup } from './lineup.ts';
@@ -12,7 +13,7 @@ import { pairUp } from './pairs.ts';
 import { type Plan, type PresetId, PRESETS, WITH_BALL } from './presets.ts';
 
 /** Philosophy, and five habits from 0 to 1 */
-export interface Profile { philosophy: PresetId; risk: number; thrift: number; youth: number; patience: number; loyalty: number; /** how good a teacher he is for each unit, 0 to 1. Hired coaches add to this in M5. */ teaches: Record<Unit, number> }
+export interface Profile { philosophy: PresetId; /** a Giant: he only ever plays this style, with these settings of his own */ creed?: Partial<Plan>; risk: number; thrift: number; youth: number; patience: number; loyalty: number; /** how good a teacher he is for each unit, 0 to 1. Hired coaches add to this in M5. */ teaches: Record<Unit, number>; /** who it is, if the club has changed its head coach. The first ones come from the seed. `was`: a manager's club where he was the assistant until then. */ who?: { name: string; g: 'm' | 'f'; nationality: string; born: number; key: string; since: string; was?: number; /** he led another club before, and until when */ led?: { club: number; until: string }; /** what his face hangs on, if he had it at another club */ face?: string } }
 export interface System extends Shape { preset: PresetId }
 /** What a scouting report on the next opponent says */
 export interface Report { overall: number; last?: Shape & Partial<Plan>; /** the man everybody knows: his id, his level, and whether he has a weaker foot */ danger?: { id: number; level: number; oneFoot: boolean; wide: boolean; style?: Playstyle } }
@@ -21,7 +22,7 @@ const IDS = Object.keys(PRESETS) as PresetId[], mean = (v: number[]) => v.reduce
 const of = (p: Player, keys: readonly Attribute[]) => mean(keys.map((k) => p.attributes[k]));
 /** Big clubs lean to possession and pressing, small clubs to blocks and counters. `not` is the style being given up. */
 export function pickPhilosophy(rng: Rng, reputation: number, not?: PresetId): PresetId {
-  const big = Math.max(0, Math.min(1, (reputation - 20) / 65)), weight: Record<PresetId, number> = { possession: 0.4 + 2.6 * big, 'high press': 0.5 + 2.2 * big, balanced: 1.7, 'counter-attack': 2.4 - 1.6 * big, 'low block': 2 - 1.8 * big, 'gegenpress': 0.3 + 1.5 * big }, from = IDS.filter((k) => k !== not);
+  const big = Math.max(0, Math.min(1, (reputation - 20) / 65)), weight: Record<PresetId, number> = { possession: 0.9 + 1.2 * big, 'high press': 0.9 + 1.0 * big, balanced: 1.7, 'counter-attack': 1.7 - 0.5 * big, 'low block': 1.5 - 0.7 * big, 'gegenpress': 0.55 + 0.9 * big }, from = IDS.filter((k) => k !== not);
   let roll = rng.next() * from.reduce((a, k) => a + weight[k], 0);
   return from.find((k) => (roll -= weight[k]) < 0) ?? 'balanced';
 }
@@ -39,16 +40,6 @@ export function makeProfile(rng: Rng, reputation: number): Profile {
 export const NEEDED: Record<PresetId, Attribute[]> = {
   possession: ['passing', 'firstTouch', 'vision', 'composure'], 'counter-attack': ['pace', 'acceleration', 'passing'], 'high press': ['workRate', 'stamina', 'aggression'], balanced: ['passing', 'tackling', 'stamina'], 'low block': ['tackling', 'positioning', 'heading', 'strength'], 'gegenpress': ['workRate', 'stamina', 'pace', 'aggression'],
 };
-/** The kinds of wide man each way of playing asks for, and those it has less use for, -1 to 1 */
-const WIDE_KINDS: Record<PresetId, Partial<Record<Playstyle, number>>> = {
-  'possession': { creator: 1, cutter: 0.6, trickster: 0.4, speedster: -0.5, crosser: -0.5 },
-  'counter-attack': { speedster: 1, runner: 0.8, worker: 0.2, creator: -0.5, trickster: -0.4 },
-  'high press': { worker: 1, runner: 0.6, speedster: 0.3, creator: -0.5 },
-  'balanced': { crosser: 0.5, cutter: 0.4, trickster: 0.5, worker: 0.2 },
-  'low block': { worker: 1, speedster: 0.7, trickster: -0.5, cutter: -0.3 },
-  'gegenpress': { worker: 1, speedster: 0.8, runner: 0.6, cutter: 0.3, creator: -0.3 },
-};
-export const likesKind = (id: PresetId, p: Pick<Player, 'position' | 'style'>): number => (p.style && /^[LR][MW]$/.test(p.position) ? WIDE_KINDS[id][p.style] ?? 0 : 0);
 const WEIGHT = { Keeper: 1.1, Defence: 1, Midfield: 1, Attack: 1.1 };
 /** How well a squad suits a system, before any loyalty to a style */
 export function systemFit(squad: readonly Player[], s: System): number {
@@ -59,9 +50,9 @@ export function systemFit(squad: readonly Player[], s: System): number {
   return rating + 0.12 * (mean(team.map((p) => of(p, NEEDED[s.preset]))) - mean(team.map((p) => of(p, field))));
 }
 /** Plan 3.1. Keeps the current system unless another is at least 8% better. */
-export function chooseSystem(squad: readonly Player[], philosophy: PresetId, rng: Rng, current?: System): System {
+export function chooseSystem(squad: readonly Player[], philosophy: PresetId, rng: Rng, current?: System, /** never another style than his */ only = false): System {
   let top: System | undefined, best = -1, now = -1;
-  for (const preset of IDS) for (const form of PRESETS[preset].forms) {
+  for (const preset of only ? [philosophy] : IDS) for (const form of PRESETS[preset].forms) {
     const score = systemFit(squad, { preset, form }) * (preset === philosophy ? 1.1 : 1) * (1 + (rng.next() * 2 - 1) * 0.03);
     if (current?.preset === preset && current.form === form) now = score;
     if (score > best) { best = score; top = { preset, form }; }
@@ -83,36 +74,39 @@ export function withBall(squad: readonly Player[], s: System, rng: Rng): System 
 }
 
 export type Change = 'direct against the press' | 'counter behind the high line' | 'wide against the block' | 'careful against a stronger team' | 'bolder against a weaker team' | 'full-back stays home' | 'somebody watches their best man';
-/** Plan 3.2: at most two changes for one opponent */
-export function adapt(plan: Plan, xi: readonly Player[], form: Formation, own: number, them: Report, profile: Profile, home: boolean): { plan: Plan; changes: Change[] } {
-  const out = { ...plan }, changes: Change[] = [], slots = slotsOf(form), x = them.last, unit = (u: string) => xi.filter((_, i) => UNIT_OF[slots[i]!] === u);
-  const step = (d: number) => Math.max(-1, Math.min(1, out.ment + d)), can = () => changes.length < 2;
-  if (them.overall - own >= 8) { out.ment = step(-0.5); out.compact = 2; out.line = Math.min(1, out.line) as 0 | 1; changes.push('careful against a stronger team'); }
-  else if (own - them.overall >= 8 && home && profile.risk >= 0.3) { out.ment = step(0.5); changes.push('bolder against a weaker team'); }
+/** A habit pushed this far from ordinary counts only when it clears a higher bar, so `k` below 1 lets fewer habits through. At 1 this is the old test. */
+const prefers = (v: number, bar: number, k: number, strict = true): boolean => k >= 1 ? (strict ? v > bar : v >= bar) : (strict ? v > bar + (1 - k) * (1 - bar) : v > bar + (1 - k) * (1 - bar) + 0.001);
+const avoids = (v: number, bar: number, k: number): boolean => k >= 1 ? v < bar : v < bar - (1 - k) * bar;
+/** Plan 3.2: at most two changes for one opponent, and three for the club with the Crown */
+export function adapt(plan: Plan, xi: readonly Player[], form: Formation, own: number, them: Report, profile: Profile, home: boolean, K: Tunables = TUNED, most = 2): { plan: Plan; changes: Change[] } {
+  const out = { ...plan }, changes: Change[] = [], slots = slotsOf(form), x = them.last, unit = (u: string) => xi.filter((_, i) => UNIT_OF[slots[i]!] === u), k = Math.max(0, K.managerAdapt);
+  const step = (d: number) => Math.max(-1, Math.min(1, out.ment + d)), can = () => changes.length < most, gap = k > 0 ? 8 / k : Infinity;
+  if (them.overall - own >= gap) { out.ment = step(-0.5); out.compact = 2; out.line = Math.min(1, out.line) as 0 | 1; changes.push('careful against a stronger team'); }
+  else if (own - them.overall >= gap && home && prefers(profile.risk, 0.3, k, false)) { out.ment = step(0.5); changes.push('bolder against a weaker team'); }
   const builders = [...unit('Defence'), ...unit('Midfield')];
-  if (can() && x?.press === 2 && out.pass < 2 && mean(builders.map((p) => of(p, ['passing', 'composure']))) < own - 3 && !(plan.pass === 0 && profile.risk > 0.7)) { out.pass = (out.pass + 1) as 1 | 2; out.pressed = 'over'; if (out.keeperBall === 'short') out.keeperBall = 'mixed'; changes.push('direct against the press'); }
-  if (can() && x?.line === 2 && mean(unit('Attack').map((p) => p.attributes.pace)) >= 70 && (out.win !== 'counter' || out.pass < 2)) { out.win = 'counter'; out.pass = 2; changes.push('counter behind the high line'); }
-  if (can() && x?.compact === 2 && x.line === 0 && plan.pass === 0) { out.width = 2; out.tempo = 1; changes.push('wide against the block'); }
+  if (can() && k > 0 && x?.press === 2 && out.pass < 2 && mean(builders.map((p) => of(p, ['passing', 'composure']))) < own - 3 / k && !(plan.pass === 0 && prefers(profile.risk, 0.7, k))) { out.pass = (out.pass + 1) as 1 | 2; out.pressed = 'over'; if (out.keeperBall === 'short') out.keeperBall = 'mixed'; changes.push('direct against the press'); }
+  if (can() && k > 0 && x?.line === 2 && mean(unit('Attack').map((p) => p.attributes.pace)) >= 70 + (1 - k) * 31 && (out.win !== 'counter' || out.pass < 2)) { out.win = 'counter'; out.pass = 2; changes.push('counter behind the high line'); }
+  if (can() && k > 0 && x?.compact === 2 && x.line === 0 && plan.pass === 0) { out.width = 2; out.tempo = 1; changes.push('wide against the block'); }
   // their best man, if he stands out
-  const d = them.danger, better = d ? d.level - Math.max(own, them.overall) : 0;
+  const d = them.danger, better = d ? d.level - Math.max(own, them.overall) : 0, standout = k > 0 ? (d?.wide && d.style ? 3 : 4) / k : Infinity;
   // a cutter is shown to his other foot, nobody stands close to a fast man or a man of tricks without help, and a wide man with a style of his own is noticed sooner
-  if (can() && d && better >= (d.wide && d.style ? 3 : 4)) { const kind = d.wide ? d.style : undefined, how: Care = kind === 'cutter' && d.oneFoot ? 'weak' : kind === 'speedster' || kind === 'trickster' ? 'two' : kind ? 'close' : d.wide && d.oneFoot && profile.patience > 0.45 ? 'weak' : better >= 9 && profile.risk < 0.6 ? 'two' : 'close'; out.watch = [{ id: d.id, how }]; changes.push('somebody watches their best man'); }
-  if (can() && x?.win === 'counter' && out.ment >= 0.5) changes.push('full-back stays home');
+  if (can() && d && better >= standout) { const kind = d.wide ? d.style : undefined, how: Care = kind === 'cutter' && d.oneFoot ? 'weak' : kind === 'speedster' || kind === 'trickster' ? 'two' : kind ? 'close' : d.wide && d.oneFoot && prefers(profile.patience, 0.45, k) ? 'weak' : better >= 9 / k && avoids(profile.risk, 0.6, k) ? 'two' : 'close'; out.watch = [{ id: d.id, how }]; changes.push('somebody watches their best man'); }
+  if (can() && k > 0 && x?.win === 'counter' && out.ment >= 0.5) changes.push('full-back stays home');
   return { plan: out, changes };
 }
 
 /** What this coach likes when his team has not got the ball, on top of his style */
-export function habitsWithout(plan: Plan, xi: readonly Player[], form: Formation, profile: Profile): Plan {
-  const out = { ...plan }, slots = slotsOf(form), backs = xi.filter((_, i) => UNIT_OF[slots[i]!] === 'Defence'), level = mean(xi.map((p) => p.ability)), start = startOf(plan);
+export function habitsWithout(plan: Plan, xi: readonly Player[], form: Formation, profile: Profile, K: Tunables = TUNED): Plan {
+  const out = { ...plan }, slots = slotsOf(form), backs = xi.filter((_, i) => UNIT_OF[slots[i]!] === 'Defence'), level = mean(xi.map((p) => p.ability)), start = startOf(plan), k = Math.max(0, K.managerHabits);
   // stepping up together asks for men who read the game
-  if (plan.line === 2 && profile.risk > 0.5 && mean(backs.map((p) => of(p, ['positioning', 'acceleration']))) > level - 4) out.trap = true;
-  if (start === 'low' && profile.patience > 0.6) out.trigger = 'wide';
-  else if (start === 'mid' && plan.press > 0 && profile.patience > 0.65) out.trigger = 'slip';
-  if (start !== 'low' && profile.risk > 0.62) out.marking = 'near';
-  if (!plan.theirs && profile.risk < 0.35 && backs.length > 3) out.theirs = 'stop';
+  if (plan.line === 2 && prefers(profile.risk, 0.5, k) && mean(backs.map((p) => of(p, ['positioning', 'acceleration']))) > level - 4) out.trap = true;
+  if (start === 'low' && prefers(profile.patience, 0.6, k)) out.trigger = 'wide';
+  else if (start === 'mid' && plan.press > 0 && prefers(profile.patience, 0.65, k)) out.trigger = 'slip';
+  if (start !== 'low' && prefers(profile.risk, 0.62, k)) out.marking = 'near';
+  if (!plan.theirs && avoids(profile.risk, 0.35, k) && backs.length > 3) out.theirs = 'stop';
   // two up front when they press, five at the back when they are pushed back
-  if (start === 'high' && ['4-3-3', '4-1-4-1'].includes(form) && profile.risk > 0.55) out.high = pairUp(form, '4-2-4');
-  if (plan.ment < 0 && profile.risk < 0.4 && !form.startsWith('5')) out.deep = pairUp(form, '5-3-2');
+  if (start === 'high' && ['4-3-3', '4-1-4-1'].includes(form) && prefers(profile.risk, 0.55, k)) out.high = pairUp(form, '4-2-4');
+  if (plan.ment < 0 && avoids(profile.risk, 0.4, k) && !form.startsWith('5')) out.deep = pairUp(form, '5-3-2');
   return out;
 }
 /** What a plan asks for without the ball, besides holding the shape */
@@ -135,6 +129,8 @@ function comesInside(r: RoleId, pos: Position, slots: readonly Position[], plan:
   const beside = slots.filter((s) => s !== pos && s[0] === pos[0] && (pos[0] === 'L' || pos[0] === 'R')), other = r === 'inverted full-back' ? 'wide playmaker' : 'inverted full-back';
   return plan.pass === 0 && !used.has(r) && !used.has(other) && beside.length > 0;
 }
+/** What it is worth that a man can be himself in a role, in points of what the role needs */
+const HIMSELF = 7;
 /** A role and duty for every slot in one formation: the role that suits the man, the duty that suits the plan */
 export function assignRoles(xi: readonly Player[], form: Formation, plan: Plan, oneBackStays = false, withoutBall = false): { roles: RoleId[]; duty: Duty[] } {
   const slots = slotsOf(form), roles: RoleId[] = [], duty: Duty[] = [], used = new Map<RoleId, number>();
@@ -144,7 +140,7 @@ export function assignRoles(xi: readonly Player[], form: Formation, plan: Plan, 
     // two men with the same job get in each other's way
     const fits_ = withoutBall ? fits : fits.filter((r) => comesInside(r, pos, slots, plan, used)), his = !withoutBall && p.style ? mannerIn(p.style, pos) : undefined,
       // what he can do, and then what lets him be the player he is
-      worth = (r: RoleId) => of(p, ROLES[r].needs) - 4 * (used.get(r) ?? 0) + (his?.role === r && his.positions.includes(pos) ? 4 : 0), role = fits_.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+      worth = (r: RoleId) => of(p, ROLES[r].needs) - 4 * (used.get(r) ?? 0) + (his?.role === r && his.positions.includes(pos) ? HIMSELF : 0), role = fits_.reduce((a, b) => (worth(b) > worth(a) ? b : a));
     let want: Duty = 0;
     if (pos === 'CB' && withoutBall) want = 0;
     else if (pos === 'CB' || pos === 'DM') want = -1;
@@ -245,8 +241,8 @@ export function manageMatch(b: Bench, m: Match, t: Side): void {
   if (made) b.windows++;
 }
 /** Every tactical choice for one match */
-export function prepare(l: Lineup, system: System, profile: Profile, own: number, them: Report, home: boolean): { tactics: Tactics; asks: Map<number, Ask[]>; changes: Change[] } {
-  const { plan, changes } = adapt(habitsWithout(PRESETS[system.preset].plan, l.xi, l.form, profile), l.xi, l.form, own, them, profile, home), jobs = assignBoth(l.xi, l, plan, changes.includes('full-back stays home'));
+export function prepare(l: Lineup, system: System, profile: Profile, own: number, them: Report, home: boolean, K: Tunables = TUNED, /** changes he may make for this opponent */ most = 2): { tactics: Tactics; asks: Map<number, Ask[]>; changes: Change[] } {
+  const { plan, changes } = adapt(habitsWithout({ ...PRESETS[system.preset].plan, ...profile.creed }, l.xi, l.form, profile, K), l.xi, l.form, own, them, profile, home, K, most), jobs = assignBoth(l.xi, l, plan, changes.includes('full-back stays home'));
   // a second man takes the corners from the left
   const set = setPieces(l, plan), left = l.xi.reduce((a, p, i) => (i && i !== set.taker && i !== set.aim && (a < 0 || p.attributes.crossing > l.xi[a]!.attributes.crossing) ? i : a), -1);
   // his ideas, each with the man it suits best. Long balls to a striker who cannot win them are no idea.

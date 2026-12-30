@@ -1,0 +1,249 @@
+{
+  "format": "brothers-league-tactic",
+  "version": 1,
+  "name": "Madrid 2024: A",
+  "notes": "Ancelotti's 2023-24 Champions League winners. 4-4-2 without the ball, a diamond with it.",
+  "style": "balanced",
+  "shape": {
+    "base": "11 12 14 15 23 32 34 43 51 54",
+    "withBall": "11 12 14 15 23 32 34 43 51 54",
+    "withoutBall": "11 12 14 15 34 32 35 31 52 54"
+  },
+  "players": [
+    {
+      "slot": 0,
+      "withBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 1,
+      "withBall": {
+        "position": "LB",
+        "role": "full-back",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "LB",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 2,
+      "withBall": {
+        "position": "CB",
+        "role": "central defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "cover",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 3,
+      "withBall": {
+        "position": "CB",
+        "role": "ball-playing defender",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "step out",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 4,
+      "withBall": {
+        "position": "RB",
+        "role": "wing-back",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "RB",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 5,
+      "withBall": {
+        "position": "DM",
+        "role": "anchor",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "screen",
+        "duty": 0
+      },
+      "instructions": [
+        "simple"
+      ]
+    },
+    {
+      "slot": 6,
+      "withBall": {
+        "position": "CM",
+        "role": "deep playmaker",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "hold shape",
+        "duty": 0
+      },
+      "goes": 1,
+      "instructions": [
+        "risk"
+      ]
+    },
+    {
+      "slot": 7,
+      "withBall": {
+        "position": "CM",
+        "role": "box-to-box",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "RM",
+        "role": "track back",
+        "duty": 0
+      },
+      "goes": 2,
+      "instructions": [
+        "shoot more"
+      ]
+    },
+    {
+      "slot": 8,
+      "withBall": {
+        "position": "AM",
+        "role": "attacking midfielder",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "LM",
+        "role": "press",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 9,
+      "withBall": {
+        "position": "LW",
+        "role": "inside forward",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "stay up",
+        "duty": 0
+      },
+      "instructions": [
+        "behind"
+      ]
+    },
+    {
+      "slot": 10,
+      "withBall": {
+        "position": "ST",
+        "role": "complete forward",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "hold shape",
+        "duty": 0
+      },
+      "instructions": [
+        "roam"
+      ]
+    }
+  ],
+  "instructions": {
+    "ment": 0,
+    "width": 1,
+    "tempo": 1,
+    "pass": 1,
+    "press": 1,
+    "line": 1,
+    "compact": 2,
+    "win": "counter",
+    "lose": "regroup",
+    "leads": 9,
+    "keeperBall": "mixed",
+    "extra": "mid",
+    "extraWho": 6,
+    "pressed": "through",
+    "way": "left",
+    "switches": 2,
+    "takeOn": 2,
+    "patience": 1,
+    "crossFrom": "any",
+    "crossKind": "any",
+    "crossAim": "any",
+    "longShots": 1,
+    "start": "mid",
+    "push": "out",
+    "trigger": "slip",
+    "marking": "near",
+    "theirs": "any",
+    "trap": false,
+    "swaps": [
+      [
+        9,
+        10
+      ]
+    ]
+  },
+  "ideas": [
+    {
+      "id": "through ball",
+      "often": true,
+      "who": 9
+    },
+    {
+      "id": "late runners",
+      "often": true,
+      "who": 8
+    },
+    {
+      "id": "one-two",
+      "often": false,
+      "who": "any"
+    },
+    {
+      "id": "overlap",
+      "often": false,
+      "who": 4
+    },
+    {
+      "id": "free the winger",
+      "often": false,
+      "who": 9
+    }
+  ],
+  "setPieces": {
+    "captain": 2,
+    "corners": 6,
+    "penalties": 9,
+    "cor": "near",
+    "wideFree": "far",
+    "directFree": "shoot",
+    "defCorner": "mixed",
+    "stayUp": 2,
+    "hold": 2,
+    "aim": 3
+  }
+}

@@ -1,7 +1,10 @@
 /** The picture behind the main menu: a club's dressing room, its badge, its shirts and its manager */
 import { useMemo } from 'react';
-import { type Badge, badgeSvg, contrast, fullBody, type Kit, kitSvg, type Look, mix } from '@bl/art';
+import { type Badge, badgeSvg, contrast, type Kit, kitSvg, type Look, mix } from '@bl/art';
+import { Figure } from '../figure.tsx';
 
+/** the picture ends where the window does, above his knees */
+const BOSS = { top: 1.98, bottom: 0.72, turn: -0.2 };
 export interface Scene { badge: Badge; kit: Kit; colours: [string, string]; look: Look; g: 'm' | 'f'; shirts: { name: string; number: number }[] }
 const NUMBERS = [8, 11, 10, 7, 9, 6], W = 172, X = 560, TOP = 452;
 /** Only letters, numbers and simple marks can reach the drawing */
@@ -29,6 +32,6 @@ export function DressingRoom({ scene: { badge, kit, colours, look, g, shirts } }
     s += `<rect y="690" width="1600" height="26" fill="${wood}"/><rect y="716" width="1600" height="12" fill="${dark}"/><rect y="728" width="1600" height="60" fill="${mix(floor, '#000000', 0.35)}"/><path d="M0 772H1600V900H0Z" fill="${floor}"/>`;
     for (let i = -8; i < 26; i++) s += `<path d="M${i * 100} 772L${800 + (i * 100 - 800) * 1.7} 900" stroke="#ffffff" stroke-opacity=".05" stroke-width="2"/>`;
     return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><radialGradient id="room-lamp" cx=".68" cy=".1" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#05070c" stop-opacity=".4"/></radialGradient></defs>${s}</svg>`;
-  }, [badge, kit, colours, shirts]), boss = useMemo(() => fullBody({ id: 1, look, g, age: 40, clothes: 'suit', colours, mood: 'smile' }, 900), [look, g, colours]);
-  return <div className="room" aria-hidden="true"><div className="walls" dangerouslySetInnerHTML={{ __html: room }} /><div className="boss" dangerouslySetInnerHTML={{ __html: boss }} /></div>;
+  }, [badge, kit, colours, shirts]);
+  return <div className="room" aria-hidden="true"><div className="walls" dangerouslySetInnerHTML={{ __html: room }} /><div className="boss"><Figure who={{ id: 1, look, g, age: 40 }} height={900} clothes={{ tie: colours }} frame={BOSS} lives="manager" /></div></div>;
 }

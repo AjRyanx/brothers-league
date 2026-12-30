@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ATTRIBUTES, createRng, type Player } from '@bl/shared';
-import { ageAt, basicFit, type Condition, fitAt, type Lineup, lineupProblems, longestRun, makeFixtures, makeTable, makeWorld, pickLineup, playMatch, playRound, rate, startSeason, statsFrom, teamSheet } from '../src/index.ts';
+import { ageAt, basicFit, type Condition, drawRunIn, firstHalf, fitAt, isCut, LEAGUE, leagueTable, tableOf, type Season, type Lineup, lineupProblems, longestRun, makeFixtures, makeTable, makeWorld, pickLineup, playMatch, playRound, rate, startSeason, statsFrom, teamSheet } from '../src/index.ts';
 
 const world = makeWorld(createRng('test'), 'test'), club = world.clubs[0]!;
 
-test('a world has 40 legal squads, and the same seed makes the same world', () => {
+test('a world has 32 legal squads, and the same seed makes the same world', () => {
   assert.deepEqual(makeWorld(createRng('test'), 'test'), world);
-  assert.equal(world.clubs.length, 40);
-  assert.equal(new Set(world.clubs.map((c) => c.name)).size, 40);
+  assert.equal(world.clubs.length, 32);
+  assert.equal(new Set(world.clubs.map((c) => c.name)).size, 32);
   const players = world.clubs.flatMap((c) => c.squad);
   assert.equal(new Set(players.map((p) => p.id)).size, players.length);
   for (const c of world.clubs) {
@@ -58,6 +58,30 @@ test('table ties: goal difference, goals, then head to head', () => {
   assert.deepEqual(makeTable([1, 2, 3], [g(1, 1, 3, 1, 0), g(2, 2, 3, 3, 0)]).map((r) => r.club), [2, 1, 3]);
   // 1 and 2 finish level on everything, and 2 won when they met
   assert.deepEqual(makeTable([1, 2, 3, 4], [g(1, 2, 1, 1, 0), g(2, 1, 3, 1, 0), g(2, 4, 2, 1, 0)]).map((r) => r.club).filter((c) => c < 3), [2, 1]);
+});
+/** Made-up results for some matchdays */
+function results(s: Season, from: number, to: number, seed: string): void { const r = createRng(seed); for (const f of s.fixtures) if (f.round >= from && f.round <= to) s.results.push({ ...f, score: [r.int(0, 3), r.int(0, 3)] }); }
+test('a season has two halves: everybody once, then twice within the group', () => {
+  for (let i = 0; i < 12; i++) {
+    const humans = [7, 8, 9], s = startSeason(world, i % 2 ? 2 : 1, humans), first = firstHalf([...s.clubs.keys()], createRng(`first/${i}`), humans);
+    s.fixtures = first; drawRunIn(s); assert.equal(s.fixtures.length, 120, 'nothing is drawn before the cut');
+    assert.equal(new Set(first.map((f) => [f.home, f.away].sort().join())).size, 120);
+    results(s, 1, 15, `a${i}`); assert.ok(isCut(16, s.results)); drawRunIn(s); drawRunIn(s); assert.equal(s.fixtures.length, 232);
+    const top = tableOf(s).slice(0, 8).map((r) => r.club), late = s.fixtures.filter((f) => f.round > 15);
+    assert.ok(late.every((f) => top.includes(f.home) === top.includes(f.away))); assert.equal(new Set(late.map((f) => `${f.home}-${f.away}`)).size, 112);
+    for (let r = 1; r <= LEAGUE.rounds; r++) assert.equal(new Set(s.fixtures.filter((f) => f.round === r).flatMap((f) => [f.home, f.away])).size, 16);
+    assert.ok(longestRun(s.fixtures) <= 2); for (const c of s.clubs.keys()) assert.ok([14, 15].includes(s.fixtures.filter((f) => f.home === c).length));
+    const ours = s.fixtures.filter((f) => humans.includes(f.home) && humans.includes(f.away)).map((f) => f.round); assert.ok(ours.slice(1).every((r, k) => r > ours[k]! + 1), `brothers meet in rounds ${ours}`);
+    results(s, 16, 29, `b${i}`); assert.deepEqual(new Set(tableOf(s).slice(0, 8).map((r) => r.club)), new Set(top), 'nobody leaves his group');
+  }
+});
+test('the cut: a head start of one a place, the first half settles ties, the lower group keeps everything', () => {
+  const s = startSeason(world, 2); results(s, 1, 14, 'cut'); assert.ok(tableOf(s).every((r) => r.start === undefined)); results(s, 15, 15, 'last');
+  const whole = makeTable([...s.clubs.keys()], s.results), at = tableOf(s); drawRunIn(s);
+  assert.deepEqual(at.map((r) => r.club), whole.map((r) => r.club)); assert.deepEqual(at.slice(0, 8).map((r) => r.points), [8, 7, 6, 5, 4, 3, 2, 1]); assert.deepEqual(at.slice(8), whole.slice(8)); assert.equal(at[0]!.won, whole[0]!.won, 'matches are those of the season');
+  // the second wins once and the first draws twice: 10 points each, and the first was better before
+  const [a, b, c, d] = at.map((r) => r.club) as [number, number, number, number], more = [{ round: 16, home: b, away: d, score: [5, 0] as [number, number] }, { round: 16, home: a, away: c, score: [0, 0] as [number, number] }, { round: 17, home: c, away: a, score: [0, 0] as [number, number] }], end = leagueTable([...s.clubs.keys()], [...s.results, ...more]);
+  assert.deepEqual(end.slice(0, 2).map((r) => [r.club, r.points, r.since!.played]), [[a, 10, 2], [b, 10, 1]]); assert.equal(end[0]!.played, 17);
 });
 test('statistics rebuilt from the event record match the engine, and recording changes nothing', () => {
   const l = [0, 1].map((i) => pickLineup(world.clubs[i]!.squad, '4-4-2')!) as [Lineup, Lineup];

@@ -4,7 +4,7 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { type Job, type Match, playReady } from '@bl/engine';
 
 /** A finished match without its controls. The season only reads what happened. */
-const facts = (m: Match): Match => { const { t, half, over, brk, score, ev, rec, shape, st, T, P, subs, inj, gone } = m; return { t, half, over, brk, score, ev, rec, shape, st, T, P, subs, inj, gone, ball: null, mom: null } as unknown as Match; };
+const facts = (m: Match): Match => { const { t, half, over, brk, score, ev, rec, shape, st, T, P, subs, inj, gone, pens } = m; return { t, half, over, brk, score, ev, rec, shape, st, T, P, subs, inj, gone, pens, ball: null, mom: null } as unknown as Match; };
 if (!isMainThread && parentPort) { const port = parentPort; port.on('message', (x: { id: number; job: Job }) => { try { port.postMessage({ id: x.id, match: facts(playReady(x.job)) }); } catch (e) { port.postMessage({ id: x.id, error: String(e) }); } }); }
 
 export class Crew {
@@ -15,7 +15,7 @@ export class Crew {
   readonly size: number;
   constructor(size = Math.max(1, Math.min(6, availableParallelism() - 2))) { this.size = size; }
   play(job: Job): Promise<Match> {
-    const id = this.#next++, plain: Job = { seed: job.seed, sheets: job.sheets, minds: job.minds };
+    const id = this.#next++, plain: Job = { seed: job.seed, sheets: job.sheets, minds: job.minds, weather: job.weather, ...(job.knockout && { knockout: true }), ...(job.neutral && { neutral: true }) };
     return new Promise((done) => { this.#waiting.set(id, { job: plain, done }); this.#queue.push({ id, job: plain }); this.#work(); });
   }
   #work(): void {

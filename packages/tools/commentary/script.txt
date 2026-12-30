@@ -1,0 +1,576 @@
+# What the two commentators say. `npm run voices` records it, see record.py.
+#
+# [group] who mood      who: lead (calls the play) or co (the former player beside him)
+#                       mood: calm, warm, up, shout, low
+# Every line under it is one recording. {club}, {ground}, {name}: one recording for each of them.
+# A name that is not written with {name} is always a phrase of its own, played BEFORE the line. So every line must
+# also make sense alone, and must be true whenever its group is used (match/commentary.ts says when that is).
+# British football talk. Short. Nobody explains what everybody can see. No poetry.
+
+[name.flat] lead calm
+{name}.
+[name.up] lead up
+{name}!
+[name.shout] lead shout
+{name}!
+[name.co] co calm
+{name}...
+
+# ---- before the match
+[hello] lead warm
+Good to have you with us. Welcome to {ground}.
+[home] lead warm
+{club} at home today.
+[visitors] lead warm
+And the visitors are {club}.
+[hello.co] co calm
+Been looking forward to this one.
+Pitch looks good. No excuses today.
+I've had a look at both line-ups. There are goals in this.
+You just hope they go for it. Both of them.
+First ten minutes will tell us plenty.
+[hello.night] lead warm
+Under the lights. You can't beat it.
+Floodlights on. Proper football weather, this.
+[hello.rain] lead calm
+It's been raining, and it isn't finished yet.
+Wet out there. The ball will skid.
+[hello.rain.co] co calm
+Greasy pitch. Get your shots away early, make the keeper work.
+Defenders hate this. One slip and you're in trouble.
+[hello.snow] lead calm
+Snow on the ground, and we're still on.
+[hello.snow.co] co calm
+Rather them than me, I'll be honest.
+[hello.wind] lead calm
+There's a real wind blowing across this ground.
+[hello.wind.co] co calm
+It'll play tricks, that wind. Keep it on the floor.
+[hello.fog] lead calm
+Fog hanging over the pitch. We'll do our best to tell you what's going on.
+[hello.derby] lead warm
+This one matters a bit more than most. These two know each other very well.
+[hello.derby.co] co calm
+Forget the table. Nobody wants to lose this one.
+[hello.top] lead calm
+Two sides near the top of the table. Not much between them.
+[hello.top.co] co calm
+Win this and people start looking at you differently.
+[hello.low] lead calm
+Both of these are down the wrong end of the table. They need the points.
+[hello.low.co] co calm
+There'll be nerves. You can't hide from the table.
+[kickoff] lead up
+And we're under way.
+Off we go, then.
+Here we go.
+The referee's happy, and we're off.
+[kickoff.second] lead up
+Back under way. Forty-five minutes to go.
+Second half's up and running.
+Off we go again.
+[restart] lead calm
+We go again.
+Back to the centre circle.
+Under way once more.
+
+# ---- the ball moves
+[play.wide] lead calm
+Room out wide.
+Out to the flank.
+Plenty of space out here.
+Nobody's picked him up.
+[play.forward] lead calm
+Turning now.
+Looking for a runner.
+On they come.
+They've got numbers here.
+[play.won] lead calm
+Lovely tackle.
+Gets a foot in.
+Good defending.
+Wins it back.
+Nicks it off him.
+Good challenge.
+Reads it well.
+Strong in there.
+Takes it off his toes.
+[play.cut] lead calm
+Cut out.
+Picked off.
+Read that all the way.
+Straight to the other side.
+Loose ball, that.
+[play.past] lead up
+Skips away from him!
+Sends him the wrong way!
+Look at that!
+Goes past his man!
+Oh, that's clever!
+He's away from him!
+Beaten him!
+Lovely feet!
+[play.box] lead up
+Into the area!
+He's in the box!
+Chance here!
+[play.cross] lead up
+He's got men waiting!
+Puts it in there!
+In it comes!
+Whips it in!
+Looking for a head!
+Ball into the middle!
+Swings it over!
+[play.headed] lead calm
+Defender gets there first.
+Headed away.
+Good header.
+Gets it clear.
+Cleared.
+Only half cleared.
+[play.away] lead calm
+Hacked clear.
+Gets rid.
+Anywhere will do.
+[play.claim] lead calm
+Keeper takes it. Easy enough.
+Comes and claims it.
+Safe hands.
+[play.punch] lead up
+Punched away!
+Gets a fist to it!
+[play.drop] lead up
+He's dropped it!
+Oh, he's spilled it!
+[play.sweep] lead up
+Out comes the keeper!
+Keeper's off his line!
+[play.through] lead up
+He's through!
+He's in behind!
+Only the keeper to beat!
+
+# ---- the ball is dead
+[corner] lead calm
+They'll take that. Corner.
+Corner.
+Behind for a corner.
+Up come the big men.
+[corner.again] lead calm
+Another corner. The pressure's building.
+Corner again.
+[corner.co] co calm
+Somebody attack it. That's all it needs.
+Get it past the first man, at least.
+Watch the back post here.
+[free.near] lead up
+Free kick, and this is a good position.
+That's in range, you know.
+[free.near.co] co calm
+He'll fancy this.
+Keeper's got to be sure of his wall.
+[foul.trip] lead calm
+Brings him down.
+Whistle goes. Free kick.
+Catches him.
+Trips him up.
+Down he goes. Free kick.
+[foul.hold] lead calm
+Had a handful of shirt.
+Pulled him back.
+[foul.shove] lead calm
+Straight into the back of him.
+Bit of a shove there.
+[foul.hard] lead up
+Oh, that's a nasty one!
+That's a bad tackle!
+[foul.co] co calm
+Clumsy. He's never getting there.
+He'll say he got the ball. He didn't.
+No complaints about that one.
+[advantage] lead calm
+Play goes on. Good refereeing.
+Advantage.
+[offside] lead calm
+Flag's up.
+Offside.
+He's gone too early.
+[offside.co] co calm
+Just hold your run. Half a yard, that's all.
+The pass was on earlier, that's the problem.
+Credit the back line, they held it nicely.
+[yellow] lead calm
+He's booked.
+Out comes the card. It's a yellow.
+That's a booking.
+Yellow card.
+Into the book he goes.
+[yellow.reckless.co] co calm
+Has to be a yellow. He's caught him.
+You can't go in like that. Simple as that.
+[yellow.promising.co] co calm
+He knew what he was doing. Takes one for the team.
+Stops the attack, takes the yellow. You've seen that before.
+[yellow.persistent.co] co calm
+He's been warned. One too many.
+Ref's had enough of it.
+[yellow.careful.co] co calm
+He's got to be careful now. Long way to go.
+[red] lead shout
+It's a red card! He's off!
+He's sent him off!
+[red.second] lead shout
+Second yellow! He's off!
+That's a second booking, and he's gone!
+[red.co] co calm
+He's let his team-mates down there. No getting away from it.
+That changes everything. Ten men now.
+The referee had no choice.
+[injury] lead low
+He's down, and he looks in trouble.
+Play's stopped. He's hurt.
+[injury.co] co low
+Doesn't look good, that. Hope he's all right.
+You can tell straight away. He knew.
+[sub] lead calm
+A change here.
+Fresh legs coming on.
+Going to be a substitution.
+[sub.on] lead calm
+On he comes.
+[sub.chasing.co] co calm
+Got to do something. Why not?
+They need a goal, so go and find one.
+[sub.ahead.co] co calm
+Shore it up a bit. Makes sense.
+That's about seeing the game out.
+[sub.level.co] co calm
+Somebody to run at tired legs. That's when it hurts.
+Good time to do it. It's there to be won.
+
+# ---- shots
+[shot] lead up
+Strikes it!
+Takes it on!
+Going for it!
+Here's the shot!
+Shoots!
+Has a go!
+Hits it!
+Goes for goal!
+[shot.far] lead up
+He's going to hit this!
+Why not?
+From distance!
+Tries his luck!
+Lets fly!
+[shot.head] lead up
+Header!
+Gets his head to it!
+[wide] lead calm
+Off the mark.
+And that's a goal kick.
+He can't find the target.
+No, not that time.
+Wide.
+Off target.
+Never troubled the keeper.
+That's gone wide.
+[over] lead calm
+Up and over.
+Got underneath it.
+No need for the keeper to move.
+Over the bar.
+Over.
+That's gone over.
+Too high.
+[wide.big] lead shout
+Oh, he's missed it!
+How has he missed that?
+He should have scored!
+Oh, what a chance!
+[wide.far.co] co calm
+Not from there. There was a pass on.
+Fair enough, have a hit. Test the keeper, though.
+Ambitious, let's call it that.
+[wide.big.co] co warm
+Oh, he's got to score. He's got to. He knows it, look at him.
+He's snatched at it. He had more time than he thought.
+You won't get a better chance than that all day.
+I don't know what to say. Hit the target, at the very least.
+Too casual. Put your foot through it.
+[wide.head.co] co calm
+Got up well. Just didn't get over the ball.
+Free header, that. He'll be disappointed.
+[save] lead calm
+Held.
+The keeper's equal to it.
+No trouble for him.
+Keeper's there.
+Straight at the keeper.
+Saved.
+Comfortable for the keeper.
+Gathers it.
+Good hands.
+[save.good] lead up
+That's a good stop!
+The keeper stands up to it!
+Good save!
+Pushed away!
+Keeper gets down to it!
+[save.big] lead shout
+Oh, what a save!
+Brilliant save!
+Kept out! How has he kept that out?
+Denied by the keeper!
+[save.big.co] co warm
+That is some save. He's got no right to get there.
+You think that's in. Everybody in the ground thinks that's in.
+Strikers will say it's a good height. Never mind that. Great save.
+That's worth a goal, that is.
+[save.co] co calm
+Keeper won't thank me, but he should save that.
+Got it on target. Can't ask for much more from there.
+Didn't really catch it.
+[save.one] lead shout
+Saved! One against one, and the keeper wins it!
+[save.one.co] co warm
+He'll wish he had that one again.
+Keeper's come out and made himself big. Brave, that.
+[block] lead calm
+Blocked.
+Charged down.
+Gets a body in the way.
+[block.big] lead up
+Oh, what a block!
+Thrown himself at it!
+[block.co] co calm
+That's defending. Not pretty, but that's defending.
+He's put his body on the line there.
+[post] lead shout
+Off the post!
+It's hit the woodwork!
+Against the post! So close!
+[post.co] co warm
+Inches. That's all it is, inches.
+Keeper was nowhere. Beaten all ends up.
+You do everything right, and it comes back at you.
+[pen] lead shout
+Penalty! He's given it!
+He's pointed to the spot!
+It's a penalty!
+[pen.co] co warm
+I think he's right, you know. You can't do that in there.
+Oh, what are you doing? He was going nowhere.
+There's contact. Give the referee a decision to make, and he'll make it.
+[pen.wait] lead low
+Just him and the keeper now.
+Deep breath.
+The whole ground's waiting.
+
+# ---- goals
+[goal] lead shout
+He's done it!
+Oh, yes! What a moment!
+It's a goal!
+It's in!
+Goal!
+He's scored!
+In the back of the net!
+Yes! It's there!
+Oh, that's in!
+[goal.name] lead shout
+{name} scores!
+[goal.name.again] lead shout
+It's {name} again!
+[goal.head] lead shout
+Headed in!
+What a header!
+[goal.far] lead shout
+Oh, what a goal! What a strike!
+From all the way out there! That is sensational!
+Oh, my word! What a hit!
+[goal.free] lead shout
+Straight in from the free kick! Magnificent!
+Oh, that's a beauty! You won't see many better free kicks!
+[goal.pen] lead shout
+Scores from the spot!
+No mistake with the penalty!
+Sends it home from twelve yards!
+[goal.tap] lead shout
+He can't miss from there!
+Simple finish, but they all count!
+[goal.late] lead shout
+They've scored! They've scored at the death!
+Oh, this place has gone mad! In the last few minutes!
+[goal.first] lead warm
+There it is. The first goal of the game.
+We have our first goal.
+The deadlock's broken.
+[goal.lead] lead up
+{club} are in front!
+[goal.level] lead up
+{club} are level!
+[goal.more] lead up
+Another one for {club}!
+[goal.back] lead up
+{club} have pulled one back!
+[goal.turned] lead up
+They were behind, and now they lead!
+They've turned this right round!
+[goal.rout] lead warm
+This is getting embarrassing.
+It's one-way traffic now.
+[goal.comfort] lead calm
+Little more than a consolation, you'd think.
+[goal.game] lead warm
+And now we've got a game on our hands.
+Hold on. This isn't finished.
+[goal.quick] lead warm
+Some people haven't found their seats yet.
+What a start.
+[goal.two] lead warm
+That's his second of the game.
+Two for him today.
+[goal.three] lead shout
+That's his hat-trick! Three goals!
+A hat-trick! The match ball is his!
+[goal.four] lead shout
+That's four! Four for him! Unbelievable!
+[goal.halftime] lead warm
+Just before the break. What a time to score.
+[goal.co] co warm
+You see that and you just clap. Even if you support the other lot.
+He'll sleep well tonight.
+That's good forward play. You can't teach that bit.
+He's so calm. That's what I like about it. No panic at all.
+You give a player like that a yard, and you're picking it out of the net.
+I like the finish. It's not about power, he just puts it where the keeper isn't.
+Defenders won't want to see that again. Somebody has to be tighter than that.
+Good goal. Good goal. Nothing fancy, just done properly.
+[goal.head.co] co warm
+Who's picking him up? Somebody has to be.
+Great leap. Eyes open. Textbook.
+He just wanted it more than the man marking him.
+[goal.far.co] co warm
+You don't save those. You just don't. Take a bow.
+He's hit that as sweet as you like. The moment it left his boot, I thought, that's in.
+Why not? Why not have a go, if you can hit it like that?
+[goal.pen.co] co warm
+Picks his spot, doesn't change his mind. That's how you take one.
+It's harder than it looks, that. Cool as you like.
+[goal.free.co] co warm
+You could put two keepers in there. Nobody's stopping that.
+[goal.tap.co] co warm
+Right place, right time. People say that's luck. It isn't.
+He's a yard out, but he had to make that run to be there.
+[goal.cross.co] co warm
+It's the ball in that does it. Put it there, and somebody will finish it.
+Great delivery. That's half the goal, right there.
+[goal.through.co] co warm
+Look at the pass. The weight of it's perfect. He doesn't have to break stride.
+One pass, and the whole back line's out of it.
+[goal.corner.co] co warm
+Set pieces. You work on it all week, and somebody still switches off.
+[goal.late.co] co warm
+Oh, you can't write it. What a time to do it.
+Legs gone, heads gone, and one man still had something left.
+[replay.co] co warm
+Here it is again. Watch the run. That's what makes it.
+Look at the space he's got. Far too easy.
+Have another look at this.
+Ask the defenders about this one. They won't enjoy watching it.
+
+# ---- how it stands
+[score] lead calm
+{score}.
+[score.level] lead calm
+Still nothing in it.
+All square.
+[clock.nil] lead calm
+Still no goals.
+We're still waiting for a goal.
+[clock.half] lead calm
+Not long until the break.
+[clock.hour] lead calm
+An hour gone.
+[clock.late] lead calm
+Into the last ten minutes.
+Ten minutes left, or thereabouts.
+[clock.close] lead up
+There's still time. Just about.
+Every clearance gets a cheer now.
+[quiet.co] co calm
+Too many touches. Move it, move it quicker.
+Nobody wants to make the first mistake.
+It's a bit scrappy, this. Somebody needs to put a foot on the ball.
+Not a lot of space in the middle, is there?
+You can see they've done their homework on each other.
+It only takes one moment, a game like this.
+I'd like to see somebody take a man on.
+[late.level.co] co calm
+Next goal wins it. You can feel it.
+Do you stick, or do you twist? That's the question for both benches.
+[late.one.co] co calm
+One goal's never enough. They'll be hanging on here.
+Get it in the corner. Take your time. It's not pretty, but do it.
+[late.done.co] co calm
+This one's over. It's about looking after your legs now.
+[ball.one.co] co calm
+They've hardly had a kick. You can't defend for ninety minutes.
+They've got all the ball. Now do something with it.
+[shots.one.co] co calm
+If you keep creating chances like that, one goes in. It has to.
+They're hanging on a bit here. They need to get out.
+[keeper.busy.co] co calm
+He's having some game, the goalkeeper.
+[misses.co] co calm
+He's had his chances today. He'll be thinking about them tonight.
+
+# ---- half-time and full time
+[half] lead warm
+And that's half-time.
+There's the whistle. Half-time.
+[half.nil.co] co calm
+Not a classic so far, but there's something in this for either of them.
+Cagey. Somebody's got to take a risk after the break.
+[half.level.co] co calm
+Honours even, and I think that's about right.
+[half.one.co] co calm
+Only one in it. I wouldn't go anywhere just yet.
+[half.lots.co] co calm
+There'll be some words in that dressing room. I'd want to be out of the way.
+[half.goals.co] co warm
+Well, that was good fun. More of the same, please.
+[full] lead up
+And there it is! Full time!
+That's it! It's all over!
+The referee blows, and that's that.
+[full.win] lead warm
+{club} take all three points.
+[full.draw] lead warm
+It finishes level. A point each.
+Nothing to separate them in the end.
+[full.nil] lead calm
+No goals today. Let's leave it at that.
+[full.away] lead warm
+They came here, and they've got what they wanted.
+[full.big] lead warm
+A real hammering, that.
+[full.comeback] lead warm
+They were behind, and they've won it. What a turnaround.
+[full.win.co] co warm
+Deserved it, in the end. They wanted it more.
+Three points, and a good night's sleep. Lovely.
+[full.lucky.co] co calm
+They've got away with that one. They won't care, mind.
+[full.close.co] co warm
+Hard work, that, but you take it. Every day of the week.
+[full.draw.co] co calm
+Both managers will tell you they should have won it. That usually means it's a fair result.
+[full.bye] lead warm
+Thanks for your company. Until next time.
+
+[stand] lead calm
+{club} in front.

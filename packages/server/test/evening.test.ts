@@ -14,25 +14,25 @@ const sites: { close(): Promise<void> }[] = [];
 after(async () => { for (const s of sites) await s.close().catch(() => undefined); await crew.close(); rmSync(dir, { recursive: true, force: true }); });
 /** One brother's computer, with its own saves. Matchdays are played by result. */
 async function computer(name: string) {
-  const folder = join(dir, name), game = new Game(folder, crew), trouble: string[] = [], site = await serve(game, pages, 0, { log: (_, m, d) => { trouble.push(`${m} ${JSON.stringify(d)}`); } }, () => ['127.0.0.1']);
+  const folder = join(dir, name), game = Object.assign(new Game(folder, crew), { summer: false }), trouble: string[] = [], site = await serve(game, pages, 0, { log: (_, m, d) => { trouble.push(`${m} ${JSON.stringify(d)}`); } }, () => ['127.0.0.1']);
   site.room.live = false; sites.push(site);
   const at = `http://127.0.0.1:${site.port}`;
   const get = async (file: string) => { const r = await fetch(`${at}/league/${file}`); return { ok: r.ok, bytes: new Uint8Array(await r.arrayBuffer()) }; };
   const put = async (bytes: Uint8Array, headers: Record<string, string> = { origin: at }) => (await (await fetch(`${at}/league`, { method: 'POST', body: Buffer.from(bytes), headers })).json()) as { file?: string; error?: string };
   return { folder, game, site, trouble, at, get, put, host: await Screen.at(at) };
 }
-const dan = { title: 'Brothers', seed: 'seven', name: 'Dan', g: 'm' as const, face: 1, pin: '1111', club: 10 };
+const dan = { title: 'Brothers', seed: 'seven 6', name: 'Dan', g: 'm' as const, face: 1, pin: '1111', club: 10 };
 const enter = async (address: string, code: string, id: number, pin: string) => { const s = await Screen.at(address); await s.ask('join.code', { code }); await s.ask('join.sign', { id, pin }); return s; };
 
 test('who was away is told what he missed, and everybody sees the recap', async () => {
   const { host, trouble } = await computer('recap'), { lobby } = await host.ask('host.new', dan), at = lobby!.addresses![0]!, code = lobby!.code!;
-  await host.ask('host.keep', { name: 'Sam', club: 9 }); await host.ask('host.keep', { name: 'Leo', club: 15 }); await host.ask('host.start');
+  await host.ask('host.keep', { name: 'Sam', club: 12 }); await host.ask('host.keep', { name: 'Leo', club: 7 }); await host.ask('host.start');
   const sam = await enter(at, code, 2, '2222'); assert.equal((await sam.ask('home')).missed, undefined);
   await host.ask('host.go'); await sam.ask('away', { on: true }); await host.ask('host.go'); await host.ask('host.go');
   assert.equal((await host.ask('home')).missed, undefined);
   const home = await sam.ask('home'), m = home.missed!; assert.deepEqual([m.from, m.to, m.results.length], [2, 3, 2]);
-  const line = home.table.find((r) => r.club === 9)!; assert.equal(m.place, line.place); assert.ok(m.was! >= 1 && m.was! <= 20); assert.ok(m.results.every((f) => f.score && f.reported));
-  const [first] = await sam.ask('fixtures', { club: 9, round: 1 }), won = (f: typeof first) => { const d = (f!.score![0] - f!.score![1]) * (f!.home === 9 ? 1 : -1); return d > 0 ? 3 : d === 0 ? 1 : 0; }; assert.equal(m.points + won(first), line.points);
+  const line = home.table.find((r) => r.club === 12)!; assert.equal(m.place, line.place); assert.ok(m.was! >= 1 && m.was! <= 16); assert.ok(m.results.every((f) => f.score && f.reported));
+  const [first] = await sam.ask('fixtures', { club: 12, round: 1 }), won = (f: typeof first) => { const d = (f!.score![0] - f!.score![1]) * (f!.home === 12 ? 1 : -1); return d > 0 ? (f!.crown !== undefined && f!.crown !== 12 ? 4 : 3) : d === 0 ? 1 : 0; }; assert.equal(m.points + won(first), line.points);
   assert.equal(m.unread, home.inbox.filter((x) => !x.read).length);
   // back, but he has not looked yet: the next one is added. Once he has looked, it is gone, also for another screen of his.
   await sam.ask('away', { on: false }); await host.ask('host.go'); assert.deepEqual([(await sam.ask('home')).missed!.from, (await sam.ask('home')).missed!.to], [2, 4]);
@@ -43,7 +43,7 @@ test('who was away is told what he missed, and everybody sees the recap', async 
     const r = await s.until(() => s.said.find((x) => x.type === 'recap')?.recap); assert.deepEqual([r.from, r.to, r.people.map((p) => p.name)], [1, 5, ['Dan', 'Sam', 'Leo']]);
     for (const p of r.people) { const t = tables.find((x) => x.club === p.club)!; assert.deepEqual([p.place, p.points, p.results.length], [t.place, t.points, 5]); }
     // Dan and Sam met on the first day
-    assert.ok(r.meetings.some((f) => f.round === 1 && [f.home, f.away].includes(9) && [f.home, f.away].includes(10))); assert.equal(new Set(r.meetings.map((f) => `${f.round}/${f.home}`)).size, r.meetings.length);
+    assert.ok(r.meetings.some((f) => f.round === 1 && [f.home, f.away].includes(12) && [f.home, f.away].includes(10))); assert.equal(new Set(r.meetings.map((f) => `${f.round}/${f.home}`)).size, r.meetings.length);
   }
   await sam.until(() => sam.shut);
   // the second evening starts where the first ended. One without matches has no recap, and what somebody missed is kept in the save.
@@ -54,7 +54,7 @@ test('who was away is told what he missed, and everybody sees the recap', async 
 });
 
 test('the league goes to a brother’s computer as one file, and comes back', async () => {
-  const a = await computer('dan'), b = await computer('sam'), { host } = a; await host.ask('host.new', dan); await host.ask('host.keep', { name: 'Sam', club: 9 }); await host.ask('host.keep', { name: 'Leo', club: 15 }); await host.ask('host.start');
+  const a = await computer('dan'), b = await computer('sam'), { host } = a; await host.ask('host.new', dan); await host.ask('host.keep', { name: 'Sam', club: 12 }); await host.ask('host.keep', { name: 'Leo', club: 7 }); await host.ask('host.start');
   const l0 = host.lobby!, sam = await enter(l0.addresses![0]!, l0.code!, 2, '2222'); await host.ask('host.go'); const table = JSON.stringify((await host.ask('home')).table);
   await assert.rejects(sam.ask('host.hand', { to: 2 }), /Only the host/); await assert.rejects(host.ask('host.hand', { to: 1 }), /yourself/); await assert.rejects(host.ask('host.hand', { to: 7 }), /not in this league/);
   const { file } = await host.ask('host.hand', { to: 2 }); assert.match(file, /-for-sam\.league$/); assert.equal((await sam.until(() => sam.said.find((x) => x.type === 'recap')?.recap)).handed, 'Sam'); await sam.until(() => sam.shut);
@@ -79,7 +79,7 @@ test('the league goes to a brother’s computer as one file, and comes back', as
 });
 
 test('a lost file: the league can be taken back, and the old file is then too old', async () => {
-  const a = await computer('back'), { host } = a; await host.ask('host.new', dan); await host.ask('host.keep', { name: 'Sam', club: 9 }); await host.ask('host.start'); const { file } = await host.ask('host.hand', { to: 2 }), { bytes } = await a.get(file), [save] = await host.ask('saves');
+  const a = await computer('back'), { host } = a; await host.ask('host.new', dan); await host.ask('host.keep', { name: 'Sam', club: 12 }); await host.ask('host.start'); const { file } = await host.ask('host.hand', { to: 2 }), { bytes } = await a.get(file), [save] = await host.ask('saves');
   await host.ask('open', { file: save!.file }); await host.ask('host.back', { file: save!.file }); await assert.rejects(host.ask('host.back', { file: save!.file }), /not handed over/);
   assert.equal((await host.ask('saves'))[0]!.handed, undefined); assert.equal((await a.get(file)).ok, false); assert.match((await a.put(bytes)).error!, /as new/);
   const p = await host.ask('host.open', { file: save!.file }); assert.equal(p.lobby!.league!.copy, 3); await assert.rejects(host.ask('host.back', { file: save!.file }), /Stop hosting/); await host.ask('host.go'); assert.equal((await host.ask('home')).round, 1); await host.ask('host.stop'); assert.deepEqual(a.trouble, []);

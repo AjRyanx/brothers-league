@@ -16,8 +16,21 @@ export type Attribute = (typeof ATTRIBUTES)[number];
 /** Every attribute from 1 to 100 */
 export type Attributes = Record<Attribute, number>;
 export type Foot = 'left' | 'right' | 'both';
-export const TRAIT_NAMES = ['runs in behind', 'likes to dribble', 'shoots from distance', 'plays short passes', 'plays long balls', 'drops deep', 'gets stuck in', 'holds position'] as const;
-export type Trait = (typeof TRAIT_NAMES)[number];
+export const TRAIT_NAMES = ['runs in behind', 'likes to dribble', 'shoots from distance', 'plays short passes', 'plays long balls', 'comes short', 'gets stuck in'] as const;
+/** What strikers have on top of those: how they finish, and where they go */
+export const STRIKER_TRAITS = ['places his shots', 'hits it hard', 'curls it', 'chips the keeper', 'rounds the keeper', 'shoots first time', 'tries overhead kicks', 'attacks the near post', 'peels off to the far post', 'runs the channels', 'holds the ball up'] as const;
+/** Habits with the ball at his feet, most of all of a wide man. Plan: Wing Play and Playstyles 6, Every Position 7. */
+export const BALL_TRAITS = ['cuts inside', 'goes outside', 'knocks it past his man', 'stops his man first', 'takes him on again', 'tries tricks', 'crosses early', 'looks for the killer pass', 'plays one-twos', 'avoids his weaker foot'] as const;
+/** What a goalkeeper likes to do. Plan: Every Position. */
+export const KEEPER_TRAITS = ['throws it quickly', 'punches it', 'stays standing'] as const;
+/** and for the men at the back */
+export const DEFENDER_TRAITS = ['stays on his feet', 'steps into passes', 'changes sides'] as const;
+export type Trait = (typeof TRAIT_NAMES)[number] | (typeof STRIKER_TRAITS)[number] | (typeof BALL_TRAITS)[number] | (typeof KEEPER_TRAITS)[number] | (typeof DEFENDER_TRAITS)[number];
+/** How good he is with his other foot: 1 uses it only when he has to, 5 hardly notices which one it is */
+export type WeakFoot = 1 | 2 | 3 | 4 | 5;
+/** What kind of player he is. Not everybody is one of them. One of another position comes here together with what he does on the pitch: see the plan Every Position. */
+export const PLAYSTYLES = ['fox in the box', 'powerhouse', 'speedster', 'link player', 'sharpshooter', 'worker', 'runner', 'crosser', 'creator', 'stopper', 'carrier', 'passer', 'metronome', 'hunter', 'trickster', 'cutter', 'shot-stopper', 'commander', 'reader'] as const;
+export type Playstyle = (typeof PLAYSTYLES)[number];
 /** The five kinds of conditions around a player, and the needs that belong to each. Plan: Emergent Player Quality 4. */
 export const NEEDS_BY = {
   role: ['a clear role', 'freedom'], style: ['the ball', 'space'], coach: ['backing', 'teaching'], people: ['a trusted partner', 'a leader'], confidence: ['involvement', 'the big stage'],
@@ -37,6 +50,9 @@ export interface Player {
   limits: Attributes;
   needs: Needs;
   traits: Trait[];
+  /** none: he plays by his role and his attributes */
+  style?: Playstyle;
+  weak?: WeakFoot;
   /** overall at his natural position, now and at best */
   ability: number; potential: number;
 }

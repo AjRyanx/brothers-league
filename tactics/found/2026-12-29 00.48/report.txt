@@ -1,0 +1,25 @@
+726 matches with 42 tactics in 310 seconds.
+For comparison, AI managers with players 8 points better: 1.97 ±0.31 points a match (75 over 38), won 61% drew 14% lost 25%, goals 2.71:1.43, chances 2.73:1.69 xG, energy left 64, 72 matches
+
+1. Balanced 4-3-3 > 5-3-2: Promising, not proved. Like having players 3.2 ±2.4 points better
+   1.61 ±0.28 points a match (61 over 38), won 48% drew 18% lost 34%, goals 2.04:1.85, chances 2.31:1.82 xG, energy left 67, 96 matches
+   Goals a match better or worse than each style: possession +0.67, counter-attack +0.88, high press +0.67, balanced −0.09, low block +0.85, gegenpress −0.39
+
+What does it: put back to normal in the best one, it loses this many goals a match
+   −0.23 ±0.44  Jobs without the ball
+
+Too few matches to say what the engine rewards in general. Give it more time.
+
+Balanced 4-3-3 > 5-3-2
+  0 GK goalkeeper (defend) / goalkeeper
+  1 LWB full-back / hold shape
+  2 CB central defender (defend) / hold shape
+  3 CB central defender (defend) / hold shape
+  4 CB ball-playing defender (defend) / hold shape
+  5 DM central midfielder (defend) / screen, roam
+  6 CM ball-winner / screen
+  7 CM central midfielder / screen
+  8 ST deep-lying forward / track back
+  9 RWB inverted full-back (defend) / hold shape
+  10 ST complete forward (attack) / track back, goes joins in
+  When you lose it: Win it back, When they press you: Play through it, Patience: Work it in, Crosses from: Early, Aim for: Far post, Long shots: Often, Where you start: Your half, What starts it: A wide pass, Marking: Near the ball, Offside trap: On, Defending corners: Man to man, Idea: Late runners, Idea: Underlap

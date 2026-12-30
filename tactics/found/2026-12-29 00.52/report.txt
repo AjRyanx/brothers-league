@@ -1,0 +1,6 @@
+36 matches with 6 tactics in 40 seconds.
+For comparison, AI managers with players 8 points better: 0.00 ±17.64 points a match (0 over 38), won 0% drew 0% lost 0%, goals 0.00:0.00, chances 0.00:0.00 xG, energy left 0, 0 matches
+
+Too few matches to say what the engine rewards in general. Give it more time.
+
+

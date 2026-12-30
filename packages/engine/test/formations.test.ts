@@ -116,3 +116,8 @@ test('the base formation picks the eleven and is how they line up for every kick
   const off = (f: string) => men.slice(1).reduce((a, p, i) => { const q = placesOf(f)[i + 1]!, up = Math.min(50.5, q[1] * 105 * 0.72), side = 34 + (q[2] - 0.5) * 60; return a + Math.hypot((t ? 105 - p.x : p.x) - up, (t ? 68 - p.y : p.y) - side); }, 0) / 10;
   assert.ok(off(x.base) < 3, `${off(x.base).toFixed(1)} m from the base places at kick-off`); assert.ok(off(x.form) > off(x.base) + 2 && off(x.formIn) > off(x.base) + 2);
 });
+test('a sheet that asks for something that does not exist when they press you is repaired, and the others stay as they are', () => {
+  const s = season(), x = assistantSheet(s, 10, '4-3-3'), odd = { ...x, plan: { ...x.plan, pressed: 'out' } } as unknown as Sheet;
+  assert.ok(sheetProblems(s, 10, odd).length > 0); assert.equal(wholeSheet(odd).plan.pressed, 'over'); assert.deepEqual(sheetProblems(s, 10, wholeSheet(odd)), []);
+  for (const pressed of ['through', 'mixed', 'over'] as const) assert.equal(wholeSheet({ ...x, plan: { ...x.plan, pressed } }).plan.pressed, pressed);
+});

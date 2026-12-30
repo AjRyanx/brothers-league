@@ -305,6 +305,7 @@ function body(D, p, J, o) {              // draw the pieces from back to front
     const s0 = S0[i], h = J.h[i], E_ = joint(s0, h, 16 * (J.reach || 1), J.elOut ? (i ? 1 : -1) : J.el), tint = J.turn && i === 1 ? .84 : .93, cc = dk(/* BL */ f.sleeve || c, tint), s_ = dk(sk, tint + .07), L = f.sl; if (D.im || D.parts) { const k = Math.min(1, 31.900 * (J.reach || 1) / (Math.hypot(h[0] - s0[0], h[1] - s0[1]) || 1)); h[0] = s0[0] + (h[0] - s0[0]) * k; h[1] = s0[1] + (h[1] - s0[1]) * k; }
     D.limb(s0[0], s0[1], 3.900 * wf, E_[0], E_[1], 3.200 * wf, s_); D.limb(E_[0], E_[1], 3.200 * wf, h[0], h[1], 2.600 * wf, s_); D.limb(h[0], h[1], 2.900, h[0] + (h[0] - E_[0]) * .1, h[1] + (h[1] - E_[1]) * .1, 2.700, s_);
     if (L === 'long') { D.limb(E_[0], E_[1], 3.700 * wf, E_[0] + (h[0] - E_[0]) * .82, E_[1] + (h[1] - E_[1]) * .82, 3.500 * wf, cc); D.limb(s0[0], s0[1], 4.600 * wf, E_[0], E_[1], 3.700 * wf, cc); } else if (L === 'short') D.limb(s0[0], s0[1], 4.800 * wf, s0[0] + (E_[0] - s0[0]) * .62, s0[1] + (E_[1] - s0[1]) * .62, 4.500 * wf, cc);
+    /* BL: the captain's band, on his left arm */ if (f.band && i === (b ? 0 : 1)) { const at = k => [s0[0] + (E_[0] - s0[0]) * k, s0[1] + (E_[1] - s0[1]) * k], p = at(.3), q = at(.52); D.limb(p[0], p[1], 5 * wf, q[0], q[1], 4.9 * wf, dk(f.band, tint + .07)); }
     /* BL */ if (J.glove) D.limb(h[0], h[1], 4.6, h[0] + (h[0] - E_[0]) * .12, h[1] + (h[1] - E_[1]) * .12, 4.3, dk(J.glove, tint + .07));
   };
   const ht = (k, dy) => { const s = kid ? 1.180 : 1; D.part(k, ox, oy + (dy || 0), J.rot, s); };

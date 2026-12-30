@@ -1,0 +1,208 @@
+{
+  "format": "brothers-league-tactic",
+  "version": 1,
+  "name": "Balanced 4-3-3 > 5-3-2",
+  "style": "balanced",
+  "shape": {
+    "base": "4-3-3",
+    "withBall": "11 12 13 14 23 32 34 52 15 54",
+    "withoutBall": "4-3-3"
+  },
+  "players": [
+    {
+      "slot": 0,
+      "withBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 1,
+      "withBall": {
+        "position": "LWB",
+        "role": "full-back",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "LB",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 2,
+      "withBall": {
+        "position": "CB",
+        "role": "central defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 3,
+      "withBall": {
+        "position": "CB",
+        "role": "central defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 4,
+      "withBall": {
+        "position": "CB",
+        "role": "ball-playing defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "RB",
+        "role": "hold shape",
+        "duty": -1
+      }
+    },
+    {
+      "slot": 5,
+      "withBall": {
+        "position": "DM",
+        "role": "central midfielder",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "DM",
+        "role": "screen",
+        "duty": -1
+      },
+      "instructions": [
+        "roam"
+      ]
+    },
+    {
+      "slot": 6,
+      "withBall": {
+        "position": "CM",
+        "role": "ball-winner",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "screen",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 7,
+      "withBall": {
+        "position": "CM",
+        "role": "central midfielder",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "screen",
+        "duty": -1
+      }
+    },
+    {
+      "slot": 8,
+      "withBall": {
+        "position": "ST",
+        "role": "deep-lying forward",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "LW",
+        "role": "track back",
+        "duty": -1
+      }
+    },
+    {
+      "slot": 9,
+      "withBall": {
+        "position": "RWB",
+        "role": "inverted full-back",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "RW",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 10,
+      "withBall": {
+        "position": "ST",
+        "role": "complete forward",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "track back",
+        "duty": -1
+      },
+      "goes": 2
+    }
+  ],
+  "instructions": {
+    "ment": 0,
+    "width": 1,
+    "tempo": 1,
+    "pass": 1,
+    "press": 1,
+    "line": 1,
+    "compact": 1,
+    "win": "keep",
+    "lose": "press",
+    "keeperBall": "mixed",
+    "extra": "none",
+    "pressed": "through",
+    "way": "any",
+    "switches": 1,
+    "takeOn": 1,
+    "patience": 2,
+    "crossFrom": "early",
+    "crossKind": "any",
+    "crossAim": "far",
+    "longShots": 2,
+    "backsStay": false,
+    "start": "low",
+    "push": "any",
+    "trigger": "wide",
+    "marking": "near",
+    "theirs": "any",
+    "trap": true
+  },
+  "ideas": [
+    {
+      "id": "late runners",
+      "often": true
+    },
+    {
+      "id": "underlap",
+      "often": true
+    }
+  ],
+  "setPieces": {
+    "cor": "mid",
+    "wideFree": "far",
+    "directFree": "shoot",
+    "defCorner": "man",
+    "hold": 2,
+    "stayUp": 1
+  },
+  "notes": "Tactic finder: Promising, not proved, 1.61 points a match in 96 matches against equal players."
+}

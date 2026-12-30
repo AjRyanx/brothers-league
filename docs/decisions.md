@@ -64,6 +64,12 @@ The 22 product decisions are in section 15 of the plan. This file records the te
 | 2026-12-22 | `team.tries` works out up to 40 teams in one question and saves nothing. Home and Team use it to say who would do better | Every "+5" shown is what the server would really give |
 | 2026-12-22 | In a match a substitution or a swap is chosen first and made with a second button | It can't be taken back, and the lists beside it say what it brings |
 | 2026-12-21 | Gegenpress preset added as a 6th style: max mentality, max press, high line, three attacking ideas | Gives the user a dominant all-out tactic; AI clubs with high reputation can also adopt it |
+| 2026-12-28 | Arms and hands of everybody who poses are kept outside the clothes by `match/touch.ts`: body and sleeves are measured as worn, and every picture the arms give way (about 0 to 7 small steps); weights under the arms of the outfits are smoothed on load | Fixed hand positions went through the clothes on other builds and outfits |
+| 2026-12-28 | One way to stand per visit, and the next one on the next visit (`match/poses.ts`): the manager of the main menu has 7, the players on Home and on the player card 5, each also mirrored. The number of the visit is kept in the browser. This replaces the manager's round of 42.5 s | The user wants only one at a time; our own poses fit every outfit and build |
+| 2026-12-28 | Twenty poses for the photos of the line-up cards, one for each outfield player of the match, so no two are alike (`stillsOf` in `match/cards.ts`). Keepers have four of their own and managers four. Poses that look much the same (`like`) are not put on one card, and every match mixes them anew | With eight poses and low hands, which the cards cut off, many players looked the same |
+| 2026-12-28 | Twelve more poses after photos the user sent, so 32 for the outfield players (still none twice in a match) and six for keepers. Three with spread arms (`wide`: arms open, pointing far to the side, roar) are only for a man who has a card to himself, and his picture is 1.8 times as wide. The fullest cards choose first | The user asked for more poses; spread arms would be cut off on a shared card |
+| 2026-12-28 | The thumb has its own closed position (`THUMB` in `match/man.ts`): across the first two fingers in a fist, towards the little finger with three fingers up. It is measured from each man's own hand | It was bent like a finger, a little at each joint, and stood straight out of the palm in every fist |
+| 2026-12-28 | The photos of the line-up cards use the same poses and go through `match/touch.ts`; a loose football shirt gets 8 mm more room and gloves 6 mm. Feet that are in the picture stay where they are | The old photos had fixed hands that went through the shirts |
 
 ## Balance after custom formations
 - Match targets, 2,000 matches a row: all 21 met. `effects`: every setting does what it promises, presets average 1.25 to 1.64 points. `conditions`: all met.
@@ -948,7 +954,630 @@ Plan: Every Position (v1), sections 5, 6, 8, 9 and 10. Settings `scan`, `receive
 - Saves: version 19 asks midfielders once. 43 recordings went into the sets `heavy`, `controlback`, `controlbounce`, `guardrun`. Left out: two heavy touches that jump, "slows down and turns" (takes the ball off its way), and the look-over-shoulder clips (the head does it).
 - Not built: the midfield traits of section 7 (stays on his feet, steps into passes, changes sides, turns with a man behind him, plays it first time, puts his foot on the ball, stops the counter).
 
+### Every Position, step 4: between the lines (28 December 2026)
+- **The gap** (`match/between.ts`, `pocketIn`) is worked out in one place: between their midfield and defence, at least 12 m ahead of the ball, away from opponents, and where a pass can get to. Attacking midfielders, strikers who come short and wingers who come inside all use it. Reading of the game decides how good the spot is and how soon he looks again. When the attacking midfielder is in it, the striker stays high.
+- **A man at his back** (`turnChance`, `turnWish`, `letsRun`): turn, let it run, hold him off, or give it at once. First touch, his acceleration and the other man's reading count. The last defender hardly lets anybody round him: without that the better team won 62% instead of 56%.
+- **The swap** (`swaps`): the striker comes short, the attacking midfielder sees it after a moment (reading, playing together) and goes behind. Strikers who stay high by nature never start one.
+- **Playstyles** of an attacking midfielder, real club sheets, turned with a man at his back: Creator 37%, Sharpshooter 21%, none 14%, Runner 7% (he gives it at once 88% of the time). Carrier 35%, measured before the shooting change of the same day. Sharpshooter 2.1 shots from outside the box a match, none 0.9. No playstyle moves him: only his role does.
+- Attributes 15 points down and up (before the merge): first touch 10% and 43% turned, acceleration 20% and 27%.
+- 10 points better, 1,200 matches: 56.9% won, 56.8% without this step.
+- The Passer of step 3 stood out less (3.8 points more forward passes than the Hunter, 7.4 before), because everybody now finds somebody in the gap. His wish to look forward went from 0.014 to 0.024: 6.4 points.
+- `fromEdge` went from 0.1 to 0.03 after `longShotReluctance` was lowered the same day: with both, a Sharpshooter shot four times a match from afar.
+- On the screen: sets `atback`, `backturn` and `through` (15 recordings), sent in `FRAME.clean`. A turn is logged as a dribble without `move`: everything that shows a trick must check for `move`, otherwise the match screen crashes.
+- Saves: version 22 asks attacking midfielders once.
+- **Found, not caused by this step:** full-backs no longer go past their winger (0 in ten matches; step 2 of this plan). `roleFar` 0.3 rounds "go forward" back to "support" (`usualFar`), so nobody is told to join in. Two tests in `pairs.test.ts` fail because of it, with and without this step.
+- Not built: the traits of section 7 for midfield and attacking midfield. The opponent report belongs to step 7.
+
+### Every Position, step 5: goalkeepers (28 December 2026)
+- **Rules** in `match/keeper.ts`, pure functions; `K.keeps` switches all of it, 0 in `HARROW_BAY`. The *Sweeper keeper* role, the line, short / mixed / long and *When you win it* stay the manager's.
+- **High balls** (`spare`, `misreads`, `claimed`): he comes when he thinks he has time. Strong in the air gets there more often, poor positioning misjudges it. Caught, punched, dropped or missed; a missed one leaves the goal open for 1.2 s.
+- **Outside his box** he has only his feet: he takes a high ball on the chest and plays it within about a second. The test film showed him holding it there and waiting four seconds; both fixed.
+- **Attributes, 15 points up and down**, 600 matches each, level 75 teams, own numbers a match: reflexes, shots saved 65.3% / 57.7%; handling, dropped shots 0.42 / 1.10; aerial, crosses caught 2.01 / 0.92, punched 1.20 / 0.30, missed 0.41 / 0.80; positioning, balls behind the defence 0.77 / 0.11; composure the same 0.64 / 0.20; distribution, long passes that arrive 76.8% / 70.8%, short 97.3% / 92.1%; vision, quick throws 0.52 / 0.19.
+- **Goals against** a match, same runs: reflexes 1.50 / 1.87, handling 1.56 / 1.78, aerial 1.57 / 1.74, composure 1.58 / 1.73, positioning 1.63 / 1.76, distribution 1.67 / 1.77 (about the size of chance), vision 1.66 / 1.61 (nothing).
+- **Playstyles**, 100 matches: Commander catches 2.67, misses 1.13, comes out 0.96 times; Shot-stopper 0.62, 0.43, 0.07; none 1.49, 0.63, 0.41.
+- **For the big balance:** a team 10 points better wins 68% instead of 63% of 1,200 matches (before the two last small fixes), more than the plan wanted. No single part does it: switching any one off leaves 68 to 70%.
+- Not built: the movement "sets himself before a shot".
+- `elements.test.ts`, wet pitch: passes that arrive must fall by a full point there; that failed before this step too (0.840 against 0.848). Left alone.
+- Saves: version 23 gives goalkeepers a playstyle and habits, nothing else.
+
+### Every Position, step 6: centre-backs (28 December 2026)
+- **Rules** in `match/centre.ts`, pure functions; `K.centres` switches all of it, 0 in `HARROW_BAY`. No new setting: *Step out*, *Cover* and marking weigh in, and the job outweighs his nature.
+- **With the ball** (`carries`, `looksUp`): carrying is worth more with composure and dribbling, nothing past x = 44 m unless two others stay behind him. Once he has drawn an opponent, free men count more, by vision.
+- **Striker comes short** (`goesWith`, `stepsOut`): one decision each time, not again for about half a minute. Good positioning does what is right (partner there, no midfielder near), poor positioning does what he likes. If he stays, he hands him to a midfielder.
+- **The hole** (`dropsIn`, `holeFor`): the partner moves across and drops 1.8 m; a Stopper does little of it. An attacker who sees the hole runs into it, and the passer finds him more easily.
+- **Measured**, 120 matches each, level 72, all else equal, both centre-backs together, a match: Carrier brings it over halfway 4.7 times, ordinary 1.8. Runs into the hole / shots within 10 s of one: two Stoppers 24.2 / 1.40, Stopper and Reader 13.7 / 0.86, two Readers 5.7 / 0.42. Positioning 15 up / down: 7.4 / 0.57 and 14.4 / 0.96. Tackles: Stoppers 26.3, Readers 10.4.
+- **Fewer clear breaks for the mixed pair**: not met at first (0.95 and 0.93, 120 matches), met after a second go the same day. A short ball into the gap exists now (`holeSeen`, `holePass`, `holeTime`): before, a passer practically never saw the runner there. The partner covers more (`coverIn`, `coverLow`), a Stopper hardly at all (`dropsIn`). A man who does not go along gets goal side of a runner before the ball is played, and keeps others onside by it (`lastMan`).
+- **Measured again**, 2,560 matches for each pair, none used for tuning, two Stoppers against Stopper and Reader, a match: clear breaks 1.39 and 1.31, one-on-ones 1.15 and 1.06, breaks soon after a gap 0.42 and 0.24. The difference is real but small. Goals against do not differ: Stoppers win the ball far more often (25 tackles against 17).
+- Strong against weak (75 against 65, 330 matches): 70.0% won, before 69.7%.
+- A midfield Hunter wins about 12% fewer balls, because he is sometimes handed a striker. Still clearly the best at it.
+- Movements: 3 headers with a man against him and 13 going back or sideways, picked in `aloft` (`motion.ts`). Four more left out, the ball was not quite at the head.
+- `makeManner` no longer gives a man a trait twice, or one his playstyle rules out.
+- Red before this step too, left alone: `ideas.test.ts` "no ready-made style…", `pairs.test.ts` (runs past the winger, four full-backs), `transfers.test.ts`.
+- Saves: version 24 gives centre-backs a playstyle and habits, nothing else.
+
+### Every Position, step 7: the world around it (28 December 2026)
+- One table for all choices: `tactics/people.ts`. `KINDS`: which playstyles each way of playing wants in every line (it replaces `WIDE_KINDS`). `TWOS`: who goes well with whom, -1 to 1, and why in words. Assistant, AI managers, buying, scout, search and cards all read it. Nothing in it touches a match.
+- `Manner.role` is now set for every playstyle: the role in which he is himself. Only the Worker on the wing has none. `HIMSELF` 7 (was 4) in `assignRoles`: 74% of men with a playstyle get their role, before 63%.
+- Picking a team (`ROTATION`): `himself` 1.5, `pair` 3. It changes one man in about every seventh team, and the average rating does not fall. Squads seldom have two equal men in one place, so more weight does little.
+- Buying (`CLUBS.pair` 2): it only decides between men who are nearly equal. Strength and money still decide most deals.
+- The report guesses their eleven with the assistant's own rules. It never looks at the team sheet of a brother.
+- `server/src/theirs.ts`: their men in the opponent report. `client/src/people.ts`: the sentence, first half the role, second half himself.
+- Measured over 180 league matches: 4.06 goals and 31.4 shots, before 4.03 and 32.0.
+- Not built: coaches do not answer the playstyles of single opponents outside the wings, `adapt` is as it was.
+- Gegenpress: `presets.ts` had `pressed: 'out'` since 27 December, which does not exist, so the Team page of such a club did not open. It is `'over'` again, and `wholeSheet` repairs sheets already saved with it.
+- The balancer never moves what a chance is worth (`FINISHING` in `balance-sums.ts`). `shotReluctance` lay outside its own range, so it could not move at all: the range is 0 to 0.09 now.
+
+### Four old red tests (28 December 2026)
+- Cause of three: on 27 December `roleHabits`, `roleFar` and `roleDuty` went from 1 to 0.3, nobody wrote down why. The 0.3 stays. What the manager asks for in so many words counts anyway: a duty is always one step in `usualFar`, and a job without the ball keeps its whole weight in `habitsOf`.
+- A centre-back told to cover may drop behind the line (`coverJob` 0.3, 0 in `HARROW_BAY`). *Guard the wing* 1.25, was 1.2.
+- Full-back Crosser: `cross` 0.02 (was 0.007), `past` 0.75 (was 0.55). 28 matches: Crosser 163 crosses, Runner 96.
+- With the full-back gone forward, a winger who shielded the ball found a man in 32% of cases, before 36%. He now looks for the man who runs past him and for one behind him: 37%.
+- `castIdeas` first looks for a man who goes far enough for the idea.
+- `pairs.test.ts` plays 28 matches (was 14) and `duels.test.ts` six rounds (was two): luck decided. No limit was changed.
+- 240 league matches: 4.14 goals and 32.1 shots, before 4.04 and 31.2.
+- **Still red, all of them also in the untouched copy:** engine `attack` (attacking ideas do not start in its matches; `ideaShape` 0 no longer sends the man), `build`, `dribble`, `duels` (two), `free`, `manager` (two), `plan`, `setpieces`, `wings` (two); client `evening`, `online`, `fit`; server `evening`. Most of the multiplayer ones pick clubs the game no longer offers. Not run: `transfers`, `season`, `shape`.
+- **2026-12-28, later:** the fixes for these are in the game (files before them: `animx/every-position/before-test-fixes`). The gloves (`#beaten` measures the drawn flight), far contacts, goals counted before the score shows them, and the button row that ran under the panel once Ball was added are fixed too. Green at least once: every test of that evening except tools `scenarios`: a team of 80 beats one of 65 in 86% of 600 matches (limit 85), left to the balance (`skillSpread`, too many chances).
+
 ## In play: labels stay with the shape (25 December 2026)
 - Bug: on the Team page and the match tactics board, In play without the ball showed men far from their real places. `apart` (`client/src/spread.ts`) pushed each overlapping pair only along the pitch for 40 passes. Without the ball a line is tight: men stand about 9 to 10 m apart across the pitch, under the 11 m label gap, so every neighbouring pair was pushed up or down the pitch by 14 m, and the pushes cascaded and created new overlaps. On the saved sheet at halfway, without the ball, men moved up to 20.6 m; over the presets, up to 64 m.
 - Fix: each overlapping pair is nudged along whichever axis needs less room (in practice sideways for a level line, up or down only for a real collision), and nobody moves more than 5 m along either axis from his true place (7 m at the pitch bounds). The shape passed in is not changed, and the Team pitch and match board share the same rule.
 - Tests: `client/test/spread.test.ts` holds every preset, ball and phase within the 5 m reach and the pitch bounds, and checks that a level back line is split sideways and not up the pitch. Measured over presets and phases: max displacement 64 -> 7.1 m, mean 7.0 -> 1.8 m; label overlap area fell from 205 to 34.
+
+## Realistic style matchups (27 December 2026)
+- The defensive line step was fixed at 8 m in `standAt` (`defend.ts`), so `lineStep` did nothing while `guards` was on. `standAt` now takes an optional `step`; the engine and tactics board pass `K.guards ? K.lineStep : undefined`, leaving `HARROW_BAY` (`guards: false`, `lineStep: 5`) on the old fixed 8 m and its parity matches unchanged.
+- Balance changes in `TUNED`: `lineStep` 4 -> 2, `seesOffside` 0.09 -> 0.26, `haste` 0.075 -> 0.035, `boxCaution` 0.85 -> 0.83, `blockCorner` 0.56 -> 0.62, `crossCorner` 0.24 -> 0.26, `headCorner` 0.15 -> 0.17, `tackleCorner` 0.54 -> 0.58. The line step stops deep blocks sinking so far that they face 26 shots; slower safe offside reading brings offsides back to about 3.4 a match and keeps gegenpress from 14 a match; lower `haste` raises pass completion under fast tempo; the corner and box numbers bring corners and penalties back into range.
+- Style calibration, 40 matches a row: gegenpress v balanced 1.45-2.13 goals (was 1.54-2.68), 6.2 offsides total (was 14.3), 76.3% pass (was 71.7); high press v balanced 1.52-1.82 goals (was 1.44-2.33), 4.8 offsides (was 10.8); counter-attack concedes 16.9 shots (was 26.3); low block concedes 20.6 (was 26.6). Average goals 3.33, offsides 4.33.
+- Main calibration, 200 matches a row: goals 1.47 a team, shots 12.75, on target 4.6, pass 83.7%, offsides 3.33, corners 10.2, penalties 0.25, home/draw/away 43.5/24.5/32.0. The better-team gaps still sit too far towards wins at 10 and 20 better and are left open as before (62.5% win and 20% draw at 10; 81% win and 12% draw at 20).
+
+### Balance pass: outcomes and style spread (27 December 2026)
+- `skillSpread` 0.145 -> 0.12 and `muddle` 0.6 -> 0.8. Over 200 matches a row: better by 5 wins 46.5%, draws 25.0%; better by 10 wins 56.5%, draws 21.0%; better by 20 wins 75.5%, draws 15.5%. All sit within the calibration bands (47/27, 58/24, 76/16, ±3 points), and pass completion stays at 83.3%.
+- A 40-match round robin with those settings gave preset averages (the scale used by `npm run effects`, wanted 1.00 to 1.80): possession 1.94, counter-attack 1.71, high press 1.79, balanced 1.79, low block 1.73, gegenpress 1.65. Only possession was over.
+- To bring possession down without touching other presets, `patience` 0.012 -> 0.008 and `fromFar` 0.014 -> 0.010. Among the presets only possession asks for patience 2 and never long shots (`longShots: 0`), so this asks it to take slightly more of the half-chances it was avoiding.
+- With those settings a 40-match round robin gave average points per match: possession 1.63, high press 1.54, counter-attack 1.41, balanced 1.39, low block 1.39, gegenpress 1.38. All six sit inside the 1.00 to 1.80 band.
+- `effects.ts` read the round-robin table with a stride of 5 instead of 6 and divided averages by 5, so its style averages and all rows after the first were misaligned. Fixed to use `ids.length`; the 40-match table above is from the corrected calculation.
+- `excess` 1.2 -> 1.35: over 400 matches red cards fell from 0.17 to 0.11 a match (target 0.12); fouls, yellows and results were unchanged.
+- The line-step tests now scale their expected depth with `TUNED.lineStep` instead of assuming the old fixed 8 m step. `HARROW_BAY` is untouched.
+- Final main calibration, 400 matches a row: goals 1.48, shots 12.58, pass 83.2%, reds 0.11, home/draw/away 42.0/23.8/34.3, better by 5 44.8/28.0, better by 20 75.5/16.8. Two checks remain outside their bands by small margins: better by 10 wins 61.5% (band ends at 61.0) and draws 18.3% (band starts at 21.0).
+
+## Men give each other room (28 December 2026)
+- The user: "improving animations, players passing through each other, ghost touches". `npm run bodies` (new) plays a real match in a hidden browser and looks in every picture for trunks, heads and legs of two men inside each other, balls that turn with nobody there, sliding feet and jumping limbs.
+- Before: two men 6 cm or more inside each other 42 to 59 times a minute, and about 60 times in 200 seconds with their middles under 25 cm apart. The only separation was `#spread` in `ballpath.ts`, which moves 20 cm a step and leaves out everybody at the ball.
+- Now the screen itself does it too (`match/room.ts`, called from `men.ts` before the men take their poses). Each looks half a second ahead and steps aside. Whoever plays the ball gives hardly any way, so that his foot still finds it. Men on the ground, in a slide or in a foul do not move, and a celebration is left alone. Where legs still cross, those two get more room. For the eye only: no result changes.
+- After: about 30 a minute, and about 20 in 200 seconds under 25 cm. Not gone: crowds at corners, tight duels and crossing legs.
+- Ghost touches: a ball struck or turned with nobody within 25 cm was about 1 a minute before and after. Dribbling: 4 in 214 seconds with the ball (`npm run dribbles`). Nothing was changed for them.
+- Open: a man who sets off backwards turns sharply (`start/idle_0_*_run_180`). A longer blend and a blend between back steps made no measurable difference and are not in.
+
+## Chances worth what people see (28 December 2026)
+- The three brothers, after many matches: clear chances are missed every game, and men in front of goal play it back. Measured by where people stood, not by the game's own number (`npm run clear`): tap-ins went in 6%, an empty goal 61%, a clear shot from 6 to 11 m 7%. One against ones were right (46%).
+- Why: the chance came from distance and angle times one number for everything (`openness`). Balancing had taken that from 0.97 to 0.60, because the defending gave away far too many clear chances. Goals were right, and every clear chance was hopeless. **Never bring goals down with `openness` or `onTarget`: change how many chances there are.**
+- `worthAt` (`trueChance`): distance, angle, men really in the way (`inTheWay`), how close the next man is, and what the keeper covers seen from the ball (`covered`). A free man close by is worth 0.5 to 0.8, an empty goal about 0.85. His own shot, a team-mate's and the next step are all measured with it. `openness` now counts for headers only.
+- Fewer clear chances, by defending: men get between the ball and their goal when somebody is about to receive it or shoot (`screens`, `screenOf`), and near goal a pass is cut out anywhere on its way (`cutsOut`). Before, that was only looked at four times a second, and a ball goes almost 4 m in between. A ball cut out close to the own line often goes behind for a corner.
+- From close by, more misses are saves and fewer go wide. Headers from under 8 m are worth more. `longShotReluctance` 0.06 to 0.01: shots from afar had all but disappeared.
+- After, 200 matches: open goal 75 to 90%, tap-in about 50% (only 0.1 to 0.2 a match, so it varies between runs; wanted 60 to 85), clear from 6 to 11 m 32%, one against one 47% (1.5 a match, 3.4 before). Could have shot and passed: 0.6 a match (7.5 before), played back 0.13 (3.5). Per team: goals 1.54, shots 12.5, corners 10.2 a match (7.1 before).
+- The ranges in `KINDS` are the usual ones of public models, not looked up one by one. Only the tap-in has a source (0.93, American Soccer Analysis).
+- Open: offsides (1.5 a match, 2.1 before, wanted 3.4), penalties 0.15 (0.25) and fouls are low; gegenpress, high press and low block lose more often to balanced than before (26, 28 and 31% won; 29, 33 and 40% before, each give or take 7). Whole seasons were not played.
+- Tests: the keeper's distance from his line jumped between 2 and 7 m from one set of forty matches to the next, so `ones.test.ts` now looks at five sets (over 400 matches: 5.9 m, 3.8 before). The tackling test is dealt with below.
+
+## Tackling skill counts (28 December 2026)
+- 50 points more tackling took a defender from 42% to 47% when he went in, and changed nothing when somebody took him on (63% and 62% stopped): `skillSpread` presses all skills together, and half of that duel was his reading of the game.
+- `tackleSkill` (0.004): each point above or below 64 adds 0.4 points to his chance, in both. 64 is the average of all positions, so tackling as a whole stays about as it was. Tired legs take some of it away.
+- After: 36% and 59% when he goes in, 55% and 71% of the dribblers stopped (tackling 25 below and 25 above his own). A stronger setting (0.006) went from 30% to 65% and was too much.
+- The old test counted every dribbler stopped as a tackle won and never the ones who got past. It now looks at both.
+- Styles over 500 matches: losses within 3 points of before.
+
+## Legs in turns, and the ball nobody touched (28 December 2026)
+- A man on the move pins no foot to the grass, except in a trick or a kick, which are timed to the ball. Pinning tied his legs in knots and hardly stopped any sliding. On the same match, legs through each other went from 237 to 69 in 240 seconds, foot jumps from 1959 to 1215. A low foot slides a little more (42% of pictures against 37%). The stand test now asks for 150 pictures with a planted foot instead of 300.
+- A ball knocked off a man rolls on as it was going until it is hit, and the one who knocks it is there. Before, it stopped dead, he ran past it and it left from behind his heels.
+- A dribbler's foot may reach 70 cm for the ball instead of 50.
+- Two whose ways cross turn round each other, not back through each other. Two men's middles are never seen closer than 62 cm (up to 82 while limbs still cross), fouls apart: one swings round the other from where he was in the last picture, and the man with the ball holds his line. In the tackle the user pointed at, overlapping pictures went from 91 to 19 of about 493.
+- Still open: limbs can still cross a little in a lunge, and some dribble touches are more than 20 cm short (32 of 459 with this spacing against 28 without, on one frozen match).
+
+## Feet stand, and fewer ghost touches (28 December 2026)
+The user: "ghost touches and player skating fix this". This replaces "a man on the move pins no foot" above.
+- Skating came from steps recorded for one speed and one direction. `#fits` in `motion.ts` now makes each step longer or shorter (0.5 to 1.25 times) for the grass he really covers and turns his hips up to 0.55 towards where he runs, with his chest left as it was. Then a low foot stands still until his step takes it up, and rolls over the toes. All numbers are in `FIT`. While he plays the ball the steps change little and the foot that plays it not at all, or it misses.
+- Ghost touches: a dribble touch was written just before a pass, while his leg was already swinging. Now that touch did not happen, and the ball rolls from the one before (`#without` and `SWINGS` in `ballpath.ts`). In a tackle, block or shoulder charge his foot also goes to the ball for a dribble touch.
+- When the whistle goes with the ball still on the pitch, it rolls on for less time and comes back more slowly. Nobody is seen fetching it yet.
+- The same 240 seconds before and after (`npm run glitches`): low feet sliding faster than 1 m/s 58% to 6%; ball turned with nothing within 20 cm 19 to 10, within 40 cm 5 to 1. Foot jumps over 25 cm 80 to 74, but all foot jumps 1086 to 1715, and legs through each other 53 to 79.
+- Cost: 151 to 118 pictures a second at 2520 by 1880 without a limit, one run each.
+- Still open: kicks, first touches and tackles still slide, and so does a man running with the ball (29% over 1 m/s).
+
+## A tackle is won by a foot (28 December 2026)
+The user, on a film: because the match had decided that the defender wins the tackle, the ball just moved towards his leg.
+- In the step in which it is won the ball rolls on as the attacker left it (`#won`, `WINS` in `ballpath.ts`), and the winner lunges to where it is. His tackle begins a step earlier (`wins` in `live.ts`), and at that moment his foot is on the ball whatever the recording does (`#wins` in `motion.ts`, told by `stage.ts`).
+- Where the ball goes next is known only later. Then he is moved up to 45 cm to the side, so that it does not go through him (`#beside`).
+- 16 won tackles in 600 seconds, before and after: foot more than 25 cm from the ball 3 to 0, worst 49 cm to 14; ball through the middle of him 9 to 2. `npm run glitches` counts these.
+
+## Keepers count (28 December 2026)
+- Before, a keeper's rating was squeezed like any other (`skillSpread` 0.12), so 30 against 95 was worth about 4 points a season.
+- `keeperSpread` 0.65: his own reflexes, handling and aerial are held against the finishing, shooting and composure of the strikers on the pitch, both sides'. No overall rating is used. `HARROW_BAY` has it off.
+- Measured, level 75 teams, 800 matches each, keeper 66, 75, 85 in all three: conceded a match 1.75, 1.62, 1.46 (before: 1.61, 1.58, 1.53). Premier League 2024/25 by April: best and worst keeper about 10 goals apart against expected (+4.4 to -5.3, Opta).
+- League totals unchanged (`npm run calibrate`, 800 a row: 1.59 goals a team, 1.58 before). A side much better on paper wins a little more often (83% against 81% at 20 better), left for the big balance.
+- To tune later: `keeperSpread` is the gap between keepers, `keeperUnder` how much all keepers save. `npm run keepers -- 800 setting=value` shows both. The overnight balancer does not turn them: none of its targets looks at keepers.
+
+## Strikers are not all the same, and the line plays for offside (28 December 2026)
+- The user, after watching: without the trap the back line follows every striker and nobody is ever offside; one against ones are mostly scored by going round a keeper who lies there; no goal from range; and strikers must not all be the best in the world.
+- Measured before, 80 matches: 1.7 offsides a match without the trap and 3.8 with it (Premier League 3.4), 0.08 goals a match from outside the box, one goal in 235 shots from 20 m and further. In the film a striker got it free 7 m out, took three touches sideways and missed.
+- `steady` (1): a runner no longer pulls the line back, and those who see it in time step up when the ball behind them is coming, at most 3 m above the height the manager chose. A cap of 0.6 m brought offsides back to 1.6: the step is what catches them. Now 2.9 without the trap, about 4 with it. More one against ones come of it (2.2 a match, 1.7 before).
+- `farShots` (1): from 17 m on distance costs less and men in the way count for less, as the ball can go over and round them. 6 to 8 shots a match, about 3% go in, around 0.2 goals a match. Real football is probably higher (0.3 to 0.4, from memory, not looked up).
+- `finishes` (1): he shoots sooner when alone, goes round less often, and a beaten keeper lies for 0.8 s and not 1.6.
+- `marksFree` (1): only the first man goes to the ball, then free opponents in front of goal get a man, then the others help. Free men with nobody within 3.5 m: 49% to 28%.
+- `noDelay` (0.05): another touch costs him when he has a real chance. Touches a free man took close to goal: 0.34 to about 0.1 a match.
+- `finishSkill` (0.009), `finisher`, `poise`: `skillSpread` presses all skills together, as with tackling: 40 points of finishing were worth about 6%. Now finishing decides how much of a chance he makes, long shots do so from outside the box, and composure with vision decides how well he chooses. 20 points below and above his own: close to goal 16% and 25% scored (16% and 17% before), one against one 36% and 44%, long shots 2.7 and 5.2 a match for his team.
+- A team 20 points better wins 82 to 84% over 250 matches, with and without all this (target 76): it was too much before, and is for the big balance.
+- `line.test.ts` now lets a line stand up to 3.5 m above its plan, and still no more than 2.5 m below.
+- Still failing, and before this too: `attack.test.ts`, "simultaneous build and box ideas both fire in a match".
+
+## Sound (28 December 2026)
+The user asked for match sound at the level of FC, and chose: free recordings downloaded (CC0 or credit only, never EA's), the crowd belongs to the home club, whistle, post and net as well, no sound for a kick.
+The post and bar were first a recording of a struck scaffold tube, which the user heard as a bell; the sound is now made by `packages/tools/post-sound.mjs`, a knock on solid wood that dies at once. The user heard made metal hits as hollow or like a pipe, and chose wood.
+- `client/src/match/sound.ts` only follows what the screen shows: `LiveNow` (score, phase, events), the referee's whistle and the crowd's mood. The engine knows nothing of it.
+- The user found the sound late. The crowd heard of things with the news, which only counts events every four steps and is sent every quarter second. Now the server sends `cues` as soon as the picture's step reaches an event, never ahead of it. Scores and words still come with the news.
+- A goal for the visitors is a muffled cheer from the far end. A crowd's size sets how loud it is.
+- Chants with the names of real players were left out.
+
+## Kit habits and muscle detail (28 December 2026)
+The user asked to use what can be used from two PES body mods in the folder above (`Full Mod Body by Moiduran2`, `Realistic Accesories  Body Mod FL27`).
+- The players keep their own bodies. The first mod's bodies, moved onto our skeleton, showed gaps at shorts and knees and a jagged neckline.
+- The kit habits and the referee's watch and camera are our own work on our own men (`client/src/match/dress.ts`, `gear.ts`). A habit follows from the man's number only, so nothing is saved.
+- The muscle and vein detail is taken from the second mod's relief maps and laid out like our skins (`design/body-mod-concept/muscle.mjs` makes `public/men/muscle.png`). The elbow creases are faded out, they looked like scars. The picture comes from a fan mod of a Konami game with no licence seen: it must be decided again before the game is shared (see `SOURCES.md`).
+- The mod's watch and camera pictures carry real brand names and were not used.
+
+## The crowd and the picture levels (28 December 2026)
+- A fan is a flat photo of one of our own 3D people (16 people, 8 poses, 4 sides), and the colours of the club are put on while drawing. 16,000 of them cost about 0.3 ms. Real 3D people in the first rows were in the plan and are left out: beside the tunnel, the closest camera, the photos hold up.
+- The map of what is coloured is stored as red and green, and webp blurs colours. The shader therefore decides for one or the other (`crowd.ts`), otherwise scarves run into shirts.
+- The levels change the points drawn, the shadow, the size of the photos and the number of fans, never the players' movements or the match. A level is kept on each computer.
+- Auto tries one level higher on another day, because the computer may only have been busy.
+- The match opens when the crowd's photos are there, or when they cannot be loaded.
+
+## Light (28 December 2026)
+- The stadium has its own shadow beside the players' (`shade.ts`): one picture of the whole ground, drawn again only when the sun has moved. It is the second shadow in every material and only dims the main light, so `Shade` must stay right behind the players' light in `men.ts`. An error at the start says so when a new three.js has changed its lights.
+- Its casters are copies of the stands on a layer of their own, also of the south stand while that is hidden from the camera.
+- Under floodlights the stadium throws no shadow, because light comes from all sides. How little of it reaches the stands is a sum over the distance to the pitch (`spill`).
+- How much daylight a seat gets is worked out with the stands (`Seat.shade`) and used for steps, seats and fans alike.
+
+## Grass and lines (28 December 2026)
+- `turf.ts` makes the whole pitch: there is no picture of the lines any more. The graphics card works out for each point of the screen how much of it a line covers, so a line is sharp close up and does not flicker far away. A new line belongs there, and in `lines()` too, because snow is swept off around it.
+- One small piece of grass (512 by 512, made at the start) holds blades and patches, and fits onto itself.
+- Blades are only worked out where they can be seen. From the TV camera that made the pitch as cheap as before; without it a picture took 6.2 ms, over the limit of 6.
+- Standing blades are a trick in the shader (the eye goes down through 3 centimetres of grass in 7 steps), not real pieces. Low leaves them out.
+- How worn the grass is depends on the date alone (`wornOn`), so it is the same for every brother and costs the save nothing. It is only a picture: the match does not know about it. Mud still comes from the weather.
+
+## Stands and the side of the pitch (28 December 2026)
+- `side.ts` says who works beside the pitch and where (`posts`), and holds the boards and the big screen. A test keeps everybody away from the play, the goals and the players' way out.
+- These people are photos of the fans (`Crowd.beside`), in other colours. They are not the real substitutes: nobody disappears from the bench when he comes on.
+- All boards are one mesh with one picture, so they cost one piece. They rest 13 seconds and roll for one, so that they never draw the eye from the ball. The names on them are made up from the club's.
+- Rails, steel and small shadows are a mesh of their own (`fine`), which Low leaves out and which throws no shadow on the pitch.
+- Which grounds have a big screen is as before (club numbers that are odd). It gets the same news as the rest of the match, so it never tells a goal early.
+
+## Tactic files (28 December 2026)
+
+A file holds one plan and no players: shapes, roles, instructions, ideas and set pieces, by slot. Loading keeps the eleven and moves the men to where they suit the new shapes; it saves nothing by itself. Unknown keys are refused, so a mistyped instruction is never silently ignored. Opponent instructions (`watch`) and change-plan rules are not part of a file. The twelve tactics kept inside a save stay as they were.
+
+## Export for AI (28 December 2026)
+
+- The file is built only from the views the manager's own screens get (`server/src/export.ts`), so it cannot tell him more than the game does. No rival's team sheet, wages, budget or hidden limits. `server/test/export.test.ts` checks this between two managers.
+- Markdown with CSV tables: an AI reads it well, and a person can too. About 33,000 characters for one team, 250,000 for the whole league.
+
+## Sky and surroundings (28 December 2026)
+- The whole sky is one shader in `sky.ts`: colours of the hour (`sun.ts`), clouds from one small picture made at the start, the sun, and hills. Clouds follow the weather of the day, never the other way round. In fog there are none.
+- The light on skin and boots is taken from the sky without clouds (`Sky.plain`), so the players look as before.
+- `town.ts` first plans who lives where (`planOf`, pure sums, tested) and then builds it. A club always plays in the same town. Nothing may stand on the club's own land or in front of the camera.
+- The town is split into four sides, so that the graphics card skips those behind the camera. Trees far away have a simpler shape. Low leaves out cars, lamp posts, window frames and hedges.
+- Nothing in the town moves: a passing car would draw the eye from the ball.
+
+## Speed of the match picture (29 December 2026)
+- A man is about ten pieces, and his shadow used to draw most of them a second time. Now `silhouette` (`man.ts`) puts his simplest body and clothes into one shape that only the shadow light sees (`CASTS`). Close up (level 0, replays) every part throws its own shadow as before.
+- Under 130 screen points tall he has no separate eyes, brows, lashes, beard layers or referee's gear: the skin has roots and brows painted on. Compared picture by picture with the old way, at the same moment.
+- Before the first picture `Men.ready` lets the graphics card make its programs by itself, and sends the men's pictures over a few at a time. Nothing is drawn until then, at most four seconds.
+- The drawn players paint their sheets only if the 3D men have not taken over by then.
+- `Stage.end` gives the graphics context back itself (`forceContextLoss`). Before, about every second match stayed in memory until the browser tidied up: 8 contexts after 14 matches, now 2. Materials shared by all matches are disposed with each man, or they hold on to a finished match.
+- Measured on the M1 Pro, while it was busy with other work, biggest ground, High: TV 5.4 to 3.3 ms, Tactical 3.7 to 3.3, Pitchside 3.6 and 3.6; pieces 220 to 150, 393 to 254, 326 to 196. The brothers' computers are not measured yet.
+
+## What a brother has to download (28 December 2026)
+- On a brother's Wi-Fi the drawn players stayed for a whole minute, because 118 MB had to come first, and all of it again at every reload.
+- `moves.bin` holds only movements that a set uses. The whole collection is in `animx/all-moves`, written by the same `game.mjs`.
+- The server packs text and `.bin` files once and keeps them in memory (`shelf` in `http.ts`). Every file has a tag made from what is in it, so a browser keeps it even after the screens are built again.
+
+## Arm tattoos (28 December 2026)
+- About half the players of 20 and over have tattoos on their arms, one of 100 designs, the same for a player for as long as he is in the game (`recipe` in `people.ts`). The referee and managers have none.
+- The ink is not painted into the skin picture, where an arm gets only about 120 points. It has its own picture per design, both arms unrolled, and the skin's shader winds it round (`ink.ts`). It only darkens, so every man keeps his own skin.
+- The designs come from a fan pack with real footballers' tattoos, with no licence seen. See `public/ink/SOURCES.md`.
+
+## The Crown (29 December 2026)
+- The Crown (v2), step 6. The Giants are a table in `engine/src/world/giants.ts`: ground, country, style of play and `tilt` (points added to a position). They are made by the same rules as a Division 1 club with a reputation of 93 to 98, so nothing is added in a match. They are the third entry of `Seasons`, with no fixtures. Migration 27 marks them in the save (`clubs.abroad`), and a league without them gets them when it is opened.
+- They play no league, so between nights they rest: `weekAbroad` heals and refreshes them every matchday (`ABROAD.energy` 96), and in summer they age as if they had played `TURN.abroad` (10) matches.
+- The Continental Cup is `EURO` in `kickoffs.ts`: rounds 201 to 203, drawn after matchday 15, in weeks 27, 32 and 40. `drawEuro` puts each home club at home against a Giant. Who plays is in `Season.entrants`, worked out from last season's final table and cup, and not saved separately.
+- 40 trial cups: a home club won 10 of them, in line with the plan's aim of about 2 in 10. Giants 81 to 87, the two home clubs 74 to 83. Matches had 4.7 goals on average. An ordinary league round measured on the same day had 4.5, so that is the engine as it is now, for the big balance in step 8.
+- A Giant only buys a man who would start for it, so it goes for the best of the league, by the same rules as every club. A man it brings in as a replacement usually comes from its own country. The wider world market is step 7.
+- The Crown (v2), step 5. `engine/src/world/cup.ts` has the draw (`drawCup`), who goes through (`winnerOf`), the neutral ground (`finalGround`) and who is punished in the bottom two (`punished`). The numbers are in `CUP` (`kickoffs.ts`). Cup rounds are numbered 101 to 105, never mixed with matchdays: `isCup`, `cupStep`, `roundName`, and `byDate` to put matches in order. Never sort matches by `round`, and never take the highest round as the latest.
+- One cup, held by both seasons (`Season.cup`). `cupSeason(seasons)` is a view of it that looks like a season (`tie: true`), so `readyMatches` and `closeRound` work for ties too. Never `beginRound` on it: that is the computer managers' look at their league. Bans and injuries count down in a tie as in a league match, a red card bans, and yellow cards of the cup are not added up. In `game.ts`, `#where(round)` and `#in(round, club)` say which season a round belongs to. Saved in `cup_ties` (migration 26); the draw is worked out again, always the same.
+- Extra time and the shoot-out are in `match.ts` (`half` 3, 4 and 5), only with `knockout`. The engine plays every penalty at the goal of its own direction; `live.ts` turns every other one round, so that all are seen at one goal. `LiveNow.turned` tells the screens; never ask for `half === 2`. The score and the numbers of a match leave the penalties out: they are in `pens`.
+- A shoot-out goes by who shoots and who stands in goal, with the rules of an ordinary penalty. In 400 forced ones 74% went in, 28% needed sudden death and the first team won 52%.
+- `Sheet.shootout` holds men, not places, so a change during the match does not hand a penalty to somebody else. It stays when he switches between plans A, B and C, and is not part of a tactic file.
+- The commentators have no recordings for extra time and penalties. They say only what is true of any match; new lines need `record.py`.
+- The Crown (v2), step 4. `MONEY.june`, `MONEY.bestOfRest`, `MONEY.cut` and `MONEY.stake` in `engine/src/world/money.ts`; `bottomTwo` in `season.ts`; `atStake` and `mustSell` in `server/src/selling.ts`; `#june` and `#end` in `game.ts`. The choice and what became of it are in `Settings.stakes`, so no migration was needed.
+- The plan's 30 to 14 million are what the letter, the table and the books show. Before, about 4.5m of a place's money came with the sponsors month by month and the letter showed the rest. The months stay as they were (`INCOME.steady`), so every club in Division 1 has more a year than before: 4.5m for the champions, about 10m for 9th place, 6 to 9m near the bottom. `prizeOf` is gone. For the big balance.
+- The quarter is taken from everything in his transfer budget, what was left and the new prize, before the forced sale. Otherwise it could be spent away or would hit the fee too.
+- The plan does not say who goes when he does not choose: the least valuable of the three. The limit of 18 men does not protect him, or a small squad would be a way out; the youth team fills up on 1 July. Two goalkeepers always stay. Men who leave in summer anyway, or are only on loan, are not among the three.
+- The buyer is the computer club that pays most by the usual rules. If nobody needs him, the richest one takes him for `KEEP.second` of his worth, or for what it has.
+- A computer club that goes down still gets 8m, and one that comes up gets what 16th place gets (14m).
+- The Crown (v2), step 3. `CROWN` and `wearers` in `engine/src/world/table.ts`. Nothing about it is saved: who wore it on each matchday follows from the results and from last season's champions (`Season.champion`, read from `final_tables`). It is settled before a matchday begins, from complete matchdays only, so neither the order of kick-offs nor a save in the middle of a matchday can change it.
+- The champions wear it on matchdays 1 to 5, and beating them is worth 4 points there too. After matchday 29 the new champions have it, also when somebody is level with them.
+- Against the wearer an AI manager leaves out rotation and his liking for youngsters (`edgeIn(..., best)`), and may make three changes to his plan (`prepare(..., most)`). No hidden strength. A brother who wears it is told so in the scout's notes.
+- `bosses.points`, which decides whether an AI manager changes his philosophy, still counts 3 for every win.
+- A match with the wearer is not a bigger match for the players' conditions (`stageOf`): the plan does not ask for it.
+
+## The season in two halves (29 December 2026)
+- The Crown (v2), step 2. The numbers are in `LEAGUE` (`generate.ts`), the draw in `fixtures.ts` (`firstHalf`, `runIn`), the table in `table.ts` (`leagueTable`). `drawRunIn` in `season.ts` draws the run-in when the last match of matchday 15 is in, and the save gets those fixtures then.
+- Matchday 15 is played by everybody at the same hour, like the last matchday, in both divisions. Nobody then waits without knowing his next match, and nobody knows what he needs.
+- In the title group the table counts matches since the cut, so that head start and results add up to the points. A club's own row still holds the whole season (`since` holds the run-in), and scorers, form and history count everything.
+- The run-in keeps the rules of the first draw: never three home or three away games in a row, also across the cut, 14 or 15 home games each, and brothers do not meet on consecutive matchdays.
+- Some weekends have no league match (`CUP_WEEKS` in `kickoffs.ts`). They are kept free for the cups of steps 5 and 6.
+- Saves from before are refused and left as they are, as in step 1.
+
+## Tactic finder (29 December 2026)
+- `finder-match.ts` plays one tactic against real AI managers (`prepare`, `manageMatch`) with players of the same level, through the game's own file reader. `finder-search.ts` decides what to play next, `finder-run.ts` hands it to Node threads or browser workers.
+- A match is judged by 0.8 of its chances and 0.2 of its goals. Over 450 matches, expected goals added up to the goals scored (1.00 to 1.04), and they need about three times fewer matches than points do.
+- One regression learns every setting, role and shape from every match, and a tactic gets more matches only while it may still be the best. The winners are played again in matches the search never saw: the best of many always looks better than it is.
+- "Points better" compares with AI managers whose players are 8 points better, measured in the same run. "Broken" and "Overpowered" need the lower end of the uncertainty to be 8 and 4 points.
+- It does not see tired legs from one match to the next, a squad that lacks the men for a tactic, or opponents who learn. The report shows the energy left for that reason.
+- The search is tested on made-up football with a known answer (`tools/test/finder.test.ts`). The page is a copy of the engine on the day it was packed.
+
+## Hairlines and beards (29 December 2026)
+- The mask picture drew one hairline for everybody, with a hard edge. Hair and beard are now worked out in the shader (`GROWTH` in `man.ts`: `scalpAt`, `beardAt`), the same for the hair layers, their length and the roots on the skin. The mask only says where the back of the head and the jaw are. Nothing more to download.
+- `Recipe.line` (`hairline` in `people.ts`): how low, how far back at the temples, the peak, and how short the sides are faded. It comes from his number, his age and his cut, so he always looks the same.
+- Triangles at the edge of the hair are chosen by their place on the skin picture as well, or a low hairline or a moustache would be cut off.
+- A painted shadow of hair at the temples of the dark skins is covered with the colour of his own forehead.
+
+## Every player's numbers (29 December 2026)
+- Moneyball (v1), step 1. Counted from the event record only (`analysis/numbers.ts`), so a number can never disagree with the match. Sums are kept, not percentages: sums can be added up over matches, seasons and filters.
+- "Harder than usual" does not use the chance the engine gives a pass. That one contains the passer's own skill, and in 64 matches it said 65% where 81% arrived. `usual` is fitted on 48 matches from distance, pressure, marking, the way to the man and the place. In 16 others it said 82% and 81% arrived, and it told good passes from bad ones better (0.80 against 0.77).
+- `WORTH` (how likely a goal is from each part of the pitch) comes from 600 matches. Both stay as they are when the balance changes, so that seasons can be compared.
+- A cross that an opponent touches and a teammate takes is written as `intercepted` by the teammate. It counts as arrived. The engine is unchanged.
+- Match by match for two seasons, sums for ever: 3.2 MB a season. Counting takes about 4 ms a match.
+- Not recorded by the match yet, so not counted: headers won, pressing, sprints.
+
+## Commentary (29 December 2026)
+The user asked for commentary at the level of FC and "not AI slop", and chose: free voices made on this Mac (no money), and two people in the box.
+- Everything is recorded beforehand, as EA does: the game has 346 surnames and 40 clubs, so every name is there in four ways (on the ball, in a chance, shouted, by the analyst). Nothing is made up during a match, and nothing goes to the internet.
+- The words are in `packages/tools/commentary/script.txt`, written by hand. Two rules. A name is always a phrase of its own ("Hartley. Into the book he goes."), never put into the middle of a sentence, because that is where one hears the joins. And a line must be true whenever its group is used: no "three passes, goal" when nobody counted them.
+- `client/src/match/commentary.ts`: `Booth` decides what is said, `Microphone` plays it. It gets the same `cues` as the crowd, with who, how and from where. The server adds shots, crosses, dribbles, tackles, fouls and restarts to them (`#talk` in `live.ts`). All of it can be seen by everybody in the ground.
+- What matters more breaks off what matters less; what is too late is not said at all. While the clock runs ahead only goals, red cards, penalties, changes and injuries are told.
+- `npm run commentary -- seed` writes down what they say in a real match, with the time of every line. Read it after a change to the script or the rules.
+- Recording: `patterns.py` makes two invented British voices (Kokoro, Apache 2.0) and the same men excited, `record.py` speaks every line with Chatterbox (MIT) and has Whisper listen to it; a line with the wrong words is spoken again. It needs Python 3.11 with chatterbox-tts, kokoro, openai-whisper and pyworld. New names or clubs need a recording; without one the name is left out.
+- The user first called these voices bored and lifeless. Wilder ones (Qwen3-TTS VoiceDesign, given one voice by Chatterbox) were tried the same day, and the user went back to these: "I prefer the old one, I've gotten used to it". Do not change the voices without being asked.
+
+
+## "Crowd the keeper" corners (29 December 2026)
+- The tactic finder's best tactic owed 0.76 goals a match to this one choice. Measured per kind of corner, equal teams: 11 goals in 100 against 2.4 to 2.9 for near, middle and far post (Premier League about 4).
+- Two causes. The keeper took the men around him for two extra bodies, came for 7 in 10 because the ball drops so near, missed 4 in 10 and left his goal open. And a header 3 to 6 m out was worth 0.3 to 0.6, as if nobody stood there.
+- `boxedIn` 18 (was 2, fixed): with men on him he mostly stays on his line. `packedHead` 0.22: what a header is worth in that crowd. Both do nothing to other corners, and are 2 and 1 for `HARROW_BAY`.
+- After, 300 matches: 3.1 goals in 100 (±0.6), he misses 9 in 100. `setpieces.test.ts` guards both.
+- Open: headers within 6 m from other corners and crosses are still worth a lot (0.4 to 0.6), but they are rare. For the big balance.
+
+## Numbers on screen (29 December 2026)
+- Moneyball (v1), step 2. Men are ranked with those who do the same work (`WORK`: full-backs and wing-backs together, all wide men together), in the work they did most, once they played a third of the minutes so far.
+- How soon to believe a figure (`ENOUGH`) is measured over 480 matches in four half-seasons: how many matches until two halves of a season agree at 0.7. Dribbling and forward passes take 2 to 5, a striker's goals more than three seasons.
+- "Goals kept out" is measured against what the keepers of the division let in from shots on target. Against expected goals alone nearly every keeper looked bad, because only shots on target reach him.
+- The switches "same team" and "same opponents" show what a man owes to them. They do not find better men, and the screen says so: with "same team" every figure said less about OVR. With his team's strength known, it made no difference. For step 4: a profile has to use the strength of his club as a sign for a man, not against him.
+- Men run 11.4 to 14 km in 90 minutes in the engine (goalkeepers 4), midfielders clearly more than real ones. Shown as counted, not changed.
+- Moneyball (v1), step 3. Hiding and prices changed together: with true prices and hidden levels, the price tag would have told everything. Nothing in the match engine reads an opinion.
+- An opinion is the true level plus an error from a fixed seed, so it is the same after loading and cannot be asked away. Errors shrink with matches and with the quality of the man who judges. Right step (3 leagues, against Northwick's team): best analyst 83% after 12 matches, ordinary 67%, worst 56%; best scout 81% after two visits, ordinary 66%, worst 55%.
+- The market pays a little less where it is less sure (`MARKET.careful`). Without it all prices together were 16% too high, because prices rise steeply: a man it overrates adds more than one it underrates saves. With it 4% for prices, -1% for wages.
+- Three times one year of trading for profit (`npm run deals`): free men +3%, talents -3%, cheap men -7% against doing nothing. One year of one league each, so only a first look; the target is at most 25%.
+- `npm run money` misses two targets in Division 1 (squad worth 157m instead of 122m, wages 1.1m instead of 907k). The same with a market that knows everything, so it is older than this step. Left for the balance.
+- A new man's number in your own team is what the staff think, rounded and with a question mark, also in sums on the Team page: a true sum would have given him away.
+
+## The back four stay together on a run (29 December 2026)
+- The user asked whether a defender chases a striker deep and keeps others onside. Measured: in 38% of the time a man runs at the line, a centre-back was over 3 m under the other three. Mostly he was on the agreed height and others stood above it; the rest was lag, covering a partner, and the centre-back who likes to drop off.
+- While a man runs at the line: a full-back stands at most 1 m above it (8 m stays for the one out on his winger), a partner is covered with at most 0.8 m of depth, and the step up reaches 1 m higher so that offsides stay. The one who drops off measures his 5 m from the runner, not from himself, and stays within 1.5 m of the line.
+- Measured over 40 matches: 38% to 32%, somebody played onside by one man 14% to 12% (19% to 16% with the dropping centre-back). `npm run line` and `line.test.ts` as before. Over 6 m stays at about 10%: not solved. Film `back-line.mp4`.
+
+## One scale instead of overall (29 December 2026)
+- The user wanted something natural instead of the overall number, usable everywhere and always meaning the same, and approved the league scale ("Yes, use it everywhere").
+- The steps are absolute, not relative to your club: the same man has the same bars for every brother, and a club, a line of a team and a man can be compared. What he would be for you is the second word (`Word`).
+- The borders (67, 71, 73, 75, 77, 79, 81, 82, 84) come from four new leagues: Division 1 clubs about 68 to 85, Division 2 clubs 51 to 70. They stay fixed, so bars mean the same in every season.
+- Bars look alike for men up to two points apart. Where you choose between two men, an arrow says who is better: one from 0.05, two from 2 points.
+- The level itself still goes to the browser for your own men and for clubs, for sorting and arrows. For other clubs' men only `tier` goes out, worked out from the staff's guess.
+
+## Full-backs keep their distance to the centre-backs (29 December 2026)
+- Complaint: big holes between full-back and centre-back. Marking pulled them sideways without limit; over 18 m about a quarter of the time, on either side.
+- `together` in `match.ts` (not with man marking): far-side full-back within 11 m (13 m with a central ball), at least 9 m outside his centre-back; a centre-back goes after a full-back who has gone out (14 m), the other stays within 12 m. `farMan`: the widest midfielder of the far side takes the winger left free.
+- Measured: over 18 m from 24% to 4%, whole four bunched within 22 m from 3% to 5%. Outcomes about the same, more crosses.
+- `centre.test.ts` "positioning closes the holes" failed after the morning's line change: too few matches (80 show the same effect as before). It now uses 48.
+- Film `full-back-gaps.mp4`, before and now. Still open: centre-backs sometimes end up on top of each other.
+
+## Full-backs come back, centre-backs stay apart (29 December 2026)
+- Complaint: the two centre-backs almost on top of each other, and a full-back well ahead of the line.
+- Centre-backs keep 6 m (`together`). A full-back caught ahead runs back; a back man is less often picked to press or cover far above his line (`farUp`); he may stand 5 m up on the ball side (was 8).
+- Measured over 120 matches: centre-backs within 4 m of each other 19% to 1%; full-back more than 6 m ahead 17% to 10%. Shots 31 to 33, offsides 3.4 to 2.7 (no single change carries it; left for the balance). 31 tests pass. Film `back-four-fixes.mp4`.
+
+## Moneyball, step 4: recruitment (29 December 2026)
+- A score is the average of a man's places among those who do the same work in his division, each by its weight (1 to 3). No score if we know too little about half of the profile. Divisions are not mixed: the page says so, and shows the division beside the club.
+- The first drafts had only a man's own figures. Bought by those (six leagues, 12 matchdays, same money), men were 0.6 worse than by goals and the name of the club, and the plan wants 1 to 2 better. Price alone explains about 73% of the differences between men, the name of the club 55%, a score 24%. Step 2 had already said that a profile must count the club in a man's favour.
+- So "His club" is a figure for profiles (`team`): the place of its name in the division. It counts very much in every draft, can be seen and taken out, and the page says so when it is missing. The analyst who is blind to the team forgets it. Tried and left out: what the team did on the pitch (two halves of 6 matches agree at only 0.5) and the five bars of the club (too coarse).
+- Now: a score goes with the true level at about 0.7 (was 0.5). Buying by the score alone +0.5 a man, with an ordinary analyst's draft -0.1, by score, club and price together +1.3. **Open for the balance:** the name of the club alone also gives +1.1, so the numbers themselves add little, about 0.9 level for 25 points of score at the same price and club. The market would have to take the club more into account (`MARKET`) for numbers to decide more.
+- "Men like him" counts only figures that settle within 30 matches, and never his club. Two men picked blindly are about 40 alike, the nearest in a division about 70.
+- The scout's list keeps the date he began, and the weeks follow from it. What he saw stays known when he is called back.
+
+## Full-backs level with the centre-backs (29 December 2026)
+- A centre-back looking deep was mostly both full-backs standing above him: the rules let a full-back stand 3 m up. Now 1 m (5 m stays for the one out on the ball side).
+- Over 120 matches: a centre-back more than 3 m under the other three 26% to 21%, offsides 2.7 to 2.9, crosses 31 to 33. Still open: he is slow to follow when the line moves up.
+- `centre.test.ts` "positioning closes the holes" now uses 96 matches: the effect is about 1.5 before and after, and 48 matches could read under 1.4.
+
+## A pass knocked away as it arrives (29 December 2026)
+- "Whoever touches the ball is at the ball" failed. A man with an opponent at his back (`atBack`) can lose a pass in the very step in which it arrives. `ballpath.ts` then moved the opponent to where the ball had been a step before, 3 to 5 m off, or not at all. Now to where the pass ended.
+- It also took such a pass for one nobody had touched, because it looked for a man near the ball before he was moved there. So the ball's way was drawn past the touch.
+- The engine asked only how near the opponent is to his man, so he could win a ball more than 4 m away. Now he has to be within `REACH.first` (3 m) of the ball. Otherwise the man who receives it keeps it. Balance not measured: it is rare, a few times in ten matches at most.
+- 88 other matches, 2,741 touches: nobody further than 0.7 m. The test itself did not change.
+- "No man is seen inside another for long" failed for another reason: after a goal without time to celebrate, everybody walked back to the same line, so two men at the same height waited inside each other for 3.75 s. Now each has a depth of his own (`#fetch` in `celebration.ts`). 30 matches: nobody for 2 s.
+
+## Staff, step 1 (29 December 2026)
+- The people of a brother are kept in `settings.staff` by seat, those of a computer club are worked out from the seed (`peopleOf`) until somebody can be hired away. No migration.
+- `World.coaches` carries a brother's coaches into `plainSetting`, so the style of that very line-up decides. It is never saved with the world; `meetPeople` sets it on a new league, on opening and on 1 July.
+- Computer clubs keep `manager.teaches`, so the league stays as it was.
+- Best against ordinary coaches: 0.8 points of overall in one line-up (72.9 to 73.7), worst 0.6 below. The plan's limit for all eight people is 2.
+- A man's gain is measured against the average of all clubs for his part of the team. Measured alone, 7 of an ordinary coach's 13 men looked worse after five matches, because everybody's level drifts.
+
+## Halves with many goals, and the kick-off after one (29 December 2026)
+- Two tests in `celebration.test.ts` failed. 18 to 20 of 120 halves ran over by more than 15 s (14 allowed), because a half could be 40% ahead of its football for a longer celebration or a second replay, and goals that came later had no time left. `LIVE.early` is now 0.2 (was 0.4).
+- Eight matches with 59 goals, before and after: shown again 53 and 54, from two sides 53 and 45, longer celebration 50 and 46, halves over by more than 15 s 2 and 0.
+- The deeper reason is goals: 6.6 a match in the pairing this test plays, 4.75 over one whole round (24 matches). That belongs to the big balance and was not touched.
+- Men "jumped" at the kick-off after a goal, 51 times. 20 were the half-time break: the test compared the last picture of one half with the first of the next, and now stops at the break. 26 were a centre-back who had to run 38 m in 13 steps because the ball came to him at once. Nobody has seen that kick-off yet when this is known, so he waits for it nearer (`#lineUp`). The other 5 were left.
+
+## Which dribbles count as take-ons (29 December 2026)
+- "A man who takes on an opponent" failed ("28 of 35 are seen") after a change to headers gave other matches. The pictures were right, the test counted wrong. It counted turns with a man at his back as take-ons, though they are shown in another way (`FRAME.clean`), and made up for it with balls only drawn back.
+- Counted properly over six matches: 226 take-ons, 226 seen; 70 turns past a man, 70 shown. Turns are now checked in the test "who takes it with a man at his back". No game code changed.
+
+## The big balance, step 8 (29 December 2026)
+- Targets: the last five Premier League seasons (`premier.ts`). Tuned on fixed samples of single matches, many numbers at once, instead of whole seasons (much faster). Scripts were in a scratch folder and are not part of the project.
+- New in `match.ts`: `headPoor` (0.08). A header with almost no chance of scoring is nodded back into play instead of being counted as a shot. Before, every header won near goal was a shot (about 7 hopeless ones a match). `HARROW_BAY` has it off.
+- 36 numbers changed in `TUNED`; the files before are in `balance/before-step8/`. `jockey` went back to 4: at 5.4 "press on a mistake" did nothing (54% to 52% of presses after a back pass; at 4: 44% to 52%).
+- Finishing on clear chances was not cut: `npm run clear` has every kind from 0 to 18 m inside real football. Longer headers go in 22% (2 to 8 wanted), but they are now rare.
+- Before and after (320 matches on the code of the day): goals about 4.6 to 3.6 (want 2.93), shots 35 to 24 (25.9), corners 15.5 to 11.9 (10.3), penalties 0.16 to 0.28 (0.25), passes completed 78% to 79% (82), offsides about 3.1 to 4.1 (3.4), draws 19% (24), goals from set pieces 23% (29).
+- Better teams, 400 matches a row, before and after: better by 5 wins 54% to 51% (47), by 10 70% to 64% (58), by 20 91% to 87% (76).
+- Still open: goals are about 20% high. The goals match what the chances are worth; the game makes slightly too good chances, and no number tried changed that. Making them go in less would cost clear chances. Low block and counter-attack are still the weak styles (1.14 and 1.18 points against 1.62), about as before.
+- Not done: whole seasons (top scorers, champions' points), the full test suite, a film. Keepers (`keeperUnder` 3 to 14) not measured with `npm run keepers`.
+
+## Staff, step 2 (29 December 2026)
+- Rules are in `engine/src/world/hiring.ts`, what happens to a league in `server/src/hiring.ts`. The market is `settings.market`, offers and the budget are in `settings.staff[seat]`. No migration.
+- The least somebody takes is up to 12% below what he asks, from the seed. After one no he takes no less than he asks, so nobody can feel his way down day by day. Whoever was sent away never comes back to the same manager.
+- The most for a post obeys two rules: a year's budget pays a year's wages, and what is left lasts until June, pay-offs included.
+- `monthOf` gets the staff budget, not the wages, so transfer money is what it was before. The ledger has the real wages, and `aside` (by month, in settings) the rest.
+- On 1 July new contracts are answered before the year turns, and hiring waits a day for the new budget.
+- The scout's and analyst's record counts only men who joined him: about anybody else a manager never learns the truth, and showing it would give a true level away. Right means within half a bar.
+- Taking people from other clubs is step 6, so the market shows only people without a club.
+
+## Staff, step 3 (29 December 2026)
+- Rules are in `engine/src/world/training.ts`, a league's part in `server/src/training.ts`. All numbers are in `TRAINING`. No migration: focus, chosen men and the January report are in `settings.staff[seat]`.
+- Only clubs with a manager are trained. All others grow as they always have, which is what an ordinary coach without a focus gives.
+- Every man has exactly one coach: up to 21 the youth coach, DM and the defence the defending coach, the rest of the midfield and the attack the attacking coach. How well he is taught still comes from both coaches for the midfield, and half from the youth coach for the youngest.
+- A focus must be a choice and not a gift: what a man gains in his position stays the same (measured: at most 0.03 points), so other attributes pay for it.
+- Measured: three years with the best coaches give young men 4.7 points, with the worst 3.2. Injuries last 2.9, 3.7 and 4.6 matches with the best, an ordinary and the worst physio.
+- January uses the same draws as July (`awaits`), and the coach is off by more the worse he is. Right about 90, 66 and 50 in 100.
+- Early return: whether it goes wrong is drawn from the seed and `wrong` never leaves the server. The match itself doesn't know; he is hurt again after it.
+- Left out: a physio who warns before an injury. Injuries come by chance inside a match, so a warning could only be true if the match engine changed.
+
+## Staff, step 4 (29 December 2026)
+- Rules are in `engine/src/world/jobs.ts` (`TASKS`, `HANDS`), a league's part in `server/src/jobs.ts`. No migration: who does what, open ideas and the list of what was done are in `settings.staff[seat]`.
+- Staff work on the morning of his match and on Mondays, and at once when a job is handed over. They never stop the days: a question waits at the Continue button and runs out by itself.
+- An idea keeps only what it is about (two men, a shape), never a whole team. A late yes would otherwise bring back an old eleven.
+- What the analyst changes is for one match. `once` keeps the settings from before, and whatever the manager has not touched since goes back after it.
+- Measured against the best eleven: an ordinary assistant 0.5 points weaker, the worst 0.9. That also counts for a manager who is away, who had a perfect assistant before.
+- Substitutions have two settings, because a match does not stop for a question.
+- Ideas about the shape, training, habits and the scout come at most every four weeks. Those about the opponent and set pieces: the first may come with every match, because he asked for it.
+- With "They do it" as the start for training, coaches work on what fits the manager's style from now on. Before, they trained everything alike until he chose.
+
+## Staff, My people (29 December 2026)
+- `server/src/doing.ts` says what each of the eight is busy with (`PersonView.now`). It only repeats what other pages show. Cards change with their own height (container queries), not with the screen: low ones show small faces, tall ones names and a note.
+
+## Staff, step 6 (29 December 2026)
+- Rules are in `engine/src/world/ambition.ts` (`AMBITION`), what happens in `server/src/ambition.ts`. No migration: people of computer clubs, offers and requests are in `settings`. A computer club's eight people come from the seed until one of them changes, and are then written down (`settings.clubStaff`).
+- His club hears of an offer at once if he would accept it, and has three days. He tells his manager exactly what he would stay for, so there is one button and no guessing. An offer that is too small is refused the next morning, and both managers hear it.
+- Nobody can be taken in his first six months, for six months after he signed again, from a manager who is away, or as the third person of a club in one window. The eight people a league begins with are not protected, so brothers can start at once.
+- What is paid comes out of the staff budget: what is left of his contract, at least half a year's wage, and the pay-off of whoever had the post. With the first budget of 2m that is just enough for a physio, a youth coach, an analyst or a goalkeeping coach. Dearer posts need savings.
+- A computer club loses a coach: its men are taught by the new one from that day (`manager.teaches`). It takes the best known person without a club.
+- Computer clubs come for a manager's people at most once in a window, with a chance of a half in summer and three in ten in January, more if somebody is unhappy. Not before his first match.
+- Requests: at most three a season, 45 days apart, only outside the windows, and only for something he can see in the records. The days stop when one comes. Silence counts as a no; whoever is away is not asked.
+- Whoever becomes head coach (`manager.who`) brings habits of his own and the football he believes in. The coaches under him stay, so the men are taught as before. The Giants never change theirs.
+- The assistant who becomes a head coach can't be kept; the club pays for him. That is how the plan has it.
+
+## Staff, step 5 (29 December 2026)
+- Rules and limits are in `engine/src/world/jobs.ts` (`MONEY_JOBS`, `MONEY_LIMITS`), what happens in `server/src/purse.ts`. No migration: limits and the scout's own offers are in `settings.staff[seat]`.
+- Staff use the manager's own functions (`renew`, `answerBid`, `lending`, `offer`), so every rule for him holds for them. A limit is looked at again when he says yes to an older idea.
+- At most three people wait at one stop, as `setAsks` has always done. New in `client/src/stop.ts`: the suggestions that run out first come first, and an answer does not bring the next one the same day. Only suggestions from the staff wait for another day, the soonest to run out first. With every job on "Prepare it", two clubs were asked about once a week over August to January.
+- "Look after everything" never hands over money.
+- The assistant doesn't sell a man of the eleven or a first choice. If the manager put him on the list, the price there counts instead of the general limit. "Never sold" beats both.
+- A poor assistant thinks too much of some men and refuses good offers. He is never wrong the other way, because that would break a limit.
+- Both opinions are needed to buy, so nobody is bought abroad or in the first summer of a new league: the analyst has no numbers there. The scout says so once.
+- Release clauses, and men who are free in summer, are still told to the manager. Staff can't refuse those.
+- Contracts of somebody who is away still go on for a year at what the man asks, as before. That is an older rule and not a job, so it doesn't look at his limit.
+
+## Moneyball, step 5: looking back (29 December 2026)
+- Hiring and sacking exist since Staff, step 2. Step 5 is signings, profiles, and the judges' record about men who did not join.
+- A judge was right if his word and the truth are at most half a bar apart. Over all men that is 74 to 91 in 100 at first sight, by quality.
+- His own Monday names are counted apart. He brings men he rates higher than yours, so mostly those he rates too high: in one league an ordinary scout was right about 2 of 10 of them. Counted together, every scout would look bad. So two men of each opponent are drawn by lot and judged too. **Open for the balance:** whether Monday names should be better than that.
+- Patterns (`patternOf`): the first version (75% of one kind wrong the same way, 25 points above the rest) found chance more often than truth, up to 60% wrong with 20 men. Now the mean error of a kind has to be 2.8 spreads from the others. In 200 tries each: 0 to 6% wrong with 10 or 20 men, up to 14% with 40, where most name a near relative (Division 2 for small clubs). A scout blind to youth or age is found in about 15% with 20 men and 40 to 50% with 40. Being blind to athletes, goals or few matches is hardly ever found.
+- What men of other clubs turned out to be is only counted, never shown man by man: a list would show hidden levels.
+- A profile is tested without "His club", because a name stays the same. It is measured by how many of its best five still have 60 or more in the next 12 matchdays, beside the share of all men who do.
+- A signing nobody gets to know (fewer than 5 matches played) is not judged. The page says he has played too little.
+
+### Step 8, the goal cut (29 December 2026)
+- The user: "cut goals further". Live, with `jockey` 4. Files before: `balance/before-cut/`.
+- `lost` (8): seconds of the match clock that pass at every stoppage, so there are a few attacks fewer. `farHead` (0.8): a header from 6 m out goes in less often, in full from 9 m. `foulRate` 0.259 to 0.272. `HARROW_BAY` has both new ones off.
+- Measured: goals 3.63 to 3.0 to 3.1 (real 2.93, seasons 2.75 to 3.28), corners 10.7 (10.3), passes 880 (901), draws 24% (24), better by 20 wins 82% (87 before, 76 wanted).
+- The price: shots 22 a match (25.9), goals from set pieces 19% (29).
+- Extra blocking (`inTheWay` 2.8) was tried and dropped: clear shots from 6 to 11 m fell to 24% (28 to 45). Now 26 to 28, at the low edge; 11 to 16 m at 13% (14 to 26); tap-ins and headers close in are too rare to judge.
+- Styles against balanced, points a match before and after (800 matches, about 0.1 luck): possession 1.28 and 1.29, counter-attack 0.90 and 1.02, high press 1.09 and 1.07, balanced 1.36 and 1.44, low block 0.94 and 0.85, gegenpress 1.08 and 0.92.
+- Tactic rows that fail at 60 matches, with and without the cut: mark men's price, protect the box (crosses that arrive), tight's price, long shots' price, keeper short's price.
+
+## Moneyball, step 6: the market learns (29 December 2026)
+- First version: a regression of how much better signings turned out than believed. It failed the plan's check: the advantage of a fixed profile grew to 111 to 139% in five seasons, because with about 30 signings the market learned chance, and wrong prices are bargains too.
+- Now (`learn`): for each figure, how much more of it the signings have that turned out well than ordinary signings have, up to five figures at a time. A manager's signing counts 5, a computer club's 1. A signing 4 points worse than usual counts nothing, so a trick that no longer pays is dropped. A quarter is forgotten each time.
+- Measured with ten new leagues of 12 matchdays, one for each half-year (`npm run learns`), not with one league played for five years: one manager keeps 20% (all drafts), 33% (only wide men), 66% (only midfielders, two men a window); three managers -11 to -16%, so together they overpay a little. If nobody teaches it, the market stays as it is. **Open for the balance:** the midfielder case misses the target of a half.
+- The average man of each kind stays at his price, so there is no more money about. Numbers move a man by 0.4 points on average after five seasons, at most 4. One point of level is about a fifth of a price.
+- In a first summer nobody has numbers. Those signings are judged in January by what the men have shown since.
+- Four clubs buy by numbers (`dataClubs`, by seed, never a manager's): 70% their own eyes instead of 50%, and drawn by a score of 65 or more. How often they take a man a manager wants is not measured.
+- On screen only in News, one letter and the reasons of a price: the user finds Recruitment too complex already, so nothing was added there.
+
+## The Crown, step 7: the world market (29 December 2026)
+- Men abroad are in `State.free` with `abroad` (country, end of contract). No club of theirs exists. Numbers 500,000 to 599,999, so that two numbers still make one pair.
+- His club sells for what he is worth to the market, and is thought to be 3 points weaker than he is when he compares it with yours. No loans, no swaps, no numbers for the analyst.
+- The scout is 1.45 times further off about them until he has followed them (`STAFF.abroad`).
+- In January 35% leave, in July 60%, and every kind and position is filled up again (`WORLD_MARKET`). Whoever a manager follows or has an offer for stays.
+- A club that sells buys its replacement as a deal of its own (`replaces`): abroad, no club, or Division 2, whose club then looks too. Only if nobody fits is a man made up. Measured over two summers (`npm run abroad`): 1 of 118 moves. About a third of all moves come from abroad.
+- Computer clubs buy a talent for later in 15% of their looks for a man.
+- The plan wants 5 men you could realistically buy in every position at three price levels. Reached up to 8m. **Open for the balance:** from 8 to 20m there are only 3 to 6 wingers and attacking midfielders, because few clubs play with them. More ready ones abroad (`RARE`) helped a little.
+- Buying talents to sell again, one league: -10% after a year and +5% after two against doing nothing. Only shopping: +0.8 and -0.3 in the team. One league each, so only a first look; the limit is 25%.
+- The user's verdict after playing (29 December): shots are few and some good chances are missed, but they prefer these stats. The balance stays.
+
+### Do better teams win too often? (29 December 2026)
+- Real: 1,900 Premier League matches 2021/22 to 2025/26 (football-data.co.uk, average closing odds). Game: 16 league seasons, 3,712 matches, favourite by squad strength plus 4 for home.
+- The most one-sided 10% of matches: favourite wins 80% real, 71% game. 20%: 77% and 68%. 5%: 87% and 76%. All favourites in the game: 51%.
+- No league pairing has squads 20 points apart (10% most one-sided average 11). The "better by 20 wins 82%, wanted 76" row is a case the league does not hold. Do not make attributes count for less on its account.
+- Rough: bookmakers also know form and injuries, so their favourites are picked a little better than by squad strength alone.
+
+## Moneyball, step 7: players abroad (29 December 2026)
+- The world market came with The Crown, step 7. What was missing: finding the talents. A brief only brought men who are better than yours today, and a talent of 60 never is.
+- A brief with `where: 'abroad'` also takes men up to 21 who could become a starter here (`forLater`). Up to two of the five places go to them first. Other briefs stay as they were, so that nobody gets men for later without asking.
+- The four verdicts stay. A talent for later is "Watch him first" until the staff are sure, then "Risky". Before, the list could say "Leave him" beside "could become one of your best".
+- Measured in eight new leagues, 599 talents: 49% could reach a starter's level in the manager's team. Of those the scout names as such, 59 / 62 / 67% can (poor / ordinary / good scout, not watched) and 64 / 67 / 73% once watched. Whether they get there still depends on matches and training.
+- **Open for the balance:** some of these talents cost under 0.5m. Buying talents to sell them was measured in The Crown, step 7, before a brief could look for them.
+
+## The Crown, step 8: balance (29 December 2026)
+- `npm run crown`: 40 seasons (8 leagues of 5) through the game itself, the brother away and buying nothing. Aims of The Crown (v2), section 12:
+  - second club still in it on the last day: 45% (40 or more); with three matchdays left 95%
+  - strongest club at the start wins: 25% (35 to 50), one of the three strongest 65%; 50% in first seasons, 19% later
+  - champions per league: 3 or 4 in 5 seasons; most titles for one club 3 in 5
+  - home club wins the Continental Cup: 22% of 32 (about 20)
+  - at least one promoted club stays up: 63% of 32 (most seasons)
+  - goals a match 2.72, champion's points 35
+- **Left as it is:** the strongest club winning less often than aimed. 40 seasons are few, the match engine already favours better teams more than the Premier League does, and pushing the top club up would close the race. No prize, money or league number was changed.
+- Changed: `WORLD_MARKET.men.ready` 90 to 99, the extra ones AM, RW and LW. Three test leagues: those positions mostly have 5 or more men between 8m and 20m, a few spots 4. The 40 seasons were played before this change.
+- Not measured: a brother's first title (nobody buys for him), the richest club over 10 seasons, how long a season takes.
+
+## Debt (29 December 2026)
+- Transfers and Seasons (v2), step 10. Rules in `engine/src/world/debt.ts` (`DEBT`), what happens in `server/src/debt.ts`. Steps start at 0, 25%, 50% and 80% of a year's income without prize money. Interest is 6% a year, taken each month.
+- The bank lends for transfers only, up to one year's income. Raising the wage budget and building need real money, and staff never buy on credit.
+- Step 2 buys with what sales in this window brought. Step 3 and 4 buy nobody, except men without a club while the squad is under 20.
+- Whoever owes nothing any more starts afresh the next morning (`paidUp`): a new debt brings a new warning first.
+- Points: the first month end at step 3 or 4 brings a warning, the next one 3 or 9 points off, 9 at most in a season. After the last matchday they count for the next season. A forced sale happens once a window, after the warning month.
+- Everybody sees points taken off (`docks`, `*` in the table). The sum owed goes to nobody else.
+- Computer clubs have no debt: they never spend more than they have.
+- Migration 28 rebuilds `budgets`, because the old table did not allow less than zero.
+
+## Careers of head coaches (29 December 2026)
+- Added to Staff step 6 (`newHeads` in `server/src/ambition.ts`, rules in `engine/src/world/ambition.ts`). Numbers in `AMBITION`: a coach stops at 62 with 20%, 15% more each year. A sacked one waits three years and gets 55% of the posts that no manager's assistant takes.
+- Sacked coaches without a club are in `settings.oldHeads`. `Profile.who.led` says which club he led before, `face` keeps his face.
+- A Giant keeps its own style (`creed`) whoever leads it. Giants are never sacked for results, because they play no league.
+- 15 summers by script: 36 sacked, 14 came back, 10 stopped. Clubs were given new sizes each year in this test, so the number sacked says nothing about a real league.
+
+## Youth academy and your ground (29 December 2026)
+- Rules and prices in `engine/src/world/works.ts` (`WORKS`), what happens in `server/src/works.ts`, kept in `settings.works` by seat. Only managers build; computer clubs stay as they are. Prices come from `INCOME`, not from the main plan. Division 2 pays 15%.
+- Academy: 3m, 4m, 5.5m and 7.5m for levels 2 to 5, 11 months each, 150k a year for each level above the first. Each level lifts what a youngster can become by one point, and gives a 3% chance of six more. Level 1 is exactly the game as it was. It adds to the youth coach. Measured in one league: 27 youngsters each time, level 5 against level 1 is 4 points on average.
+- Ground: 800 a seat, 2,500, 4,000 or 6,000 seats by the size of the stand, at most 60,000 in all. Half the stand is closed for ten months. 96% of new seats are sold for the leaders, 4% less for each place below. Sponsors go by the ground as it was, so a stand pays only through tickets: 6,000 seats cost 4.8m and bring about 940k a year in mid-table, so about five years.
+- The bank lends nothing for building. One stand at a time, and the academy beside it.
+- Migration 29 adds what both cost to the books.
+
+## Wing play, step 7: measured, nothing changed (29 December 2026)
+- `npm run wide -- 8`: 8 whole seasons, 1,856 matches, AI managers. Goals 2.78 a match (Premier League 2.93), 66.3% assisted (68.7%).
+- Crosses: 13.9 a team, 18.0% find a man. Premier League: about 11.2 from open play, 21.7% found (premierleague.com, October 2024; full seasons 18.8 to 22%). Whether ours counts the same balls is not checked, so read it as: a few more crosses, a bit less exact.
+- Wingers: 23.1% of goals, 42.8% of assists, 56.4% of crosses; 0.18 goals and 0.22 assists per 90. Full-backs: 0.7% of goals, 10.8% of assists, 21.6% of crosses; 0.05 assists per 90. Strikers: 47.1% of goals.
+- The best winger of a season scores 8 to 14 goals; the one with most assists has 10 to 13. A season has 29 matches.
+- **Open for the balance:** full-backs cross and assist little next to wingers. No source with goals by position in the Premier League was found, so that is a judgement, not a measurement.
+
+## Awards (29 December 2026)
+- For men of Division 1; league and cup matches count. Medals go to whoever played for the winners, also from Division 2.
+- Ballon d'Or and Golden Ball: average rating + 0.02 a goal + 0.012 an assist + 0.25 for the title or the Continental Cup, 0.1 for the Open Cup. At least 20 and 12 matches. Golden Glove: rating + (0.8 x goals kept out beyond the chances' worth + clean sheets) a match. These weights are a first guess and are not measured over whole seasons.
+- Manager of the Year: places above what the club's name led one to expect, +4 champions, +2 Open Cup, +3 Continental Cup.
+
+## A promise of a place (2026-12-29)
+The user wants a way around "he thinks he would not be first choice". A tick on the offer, with a price for breaking it: 6 starts in 10 matches (`PLEDGE`). It changes only what he thinks about playing, not about the size of the club. Computer clubs make no promises.
+
+## Cup lift (29 December 2026)
+- Each screen plays it by itself after the whistle, like the rest of the ending. It changes nothing in the game.
+- Everybody at the winning club is on the stage, also the injured and those left out, with the manager in his own clothes (the user's wish). The losers' eleven on the pitch take medals.
+- The photo is a picture taken by the screen that watched (800 x 450 JPEG, migration 32, `cup.photo`). The first one for a final is kept. A final nobody watched in full has none.
+
+## Youth academy, step 1 (29 December 2026)
+
+Plan: Youth Academy (v1). The squad is kept in `settings.youth` by seat (no migration). Rules in `engine/src/world/youth.ts`, the rest in `server/src/youth.ts`.
+- A boy grows in two halves (1 January and in July) by the same `aged` as everybody, a little more for each academy level. His own ceiling never leaves the server.
+- The youth coach's guess has one error per boy that shrinks with age; early growers fool him.
+- A contract costs 60,000 a year (less in Division 2), in the Academy line of the books. No pay before that.
+- From `KEEP`: the free youngster stays only where neither the squad nor the academy can fill a place a club can't do without.
+- Not built yet: Head of Youth, loans, where to look, other clubs approaching. Numbers of section 9 (pay-off) are not measured.
+
+## Champions (29 December 2026)
+- Settled early means nobody in the title group can still catch the leader, counting 3 points a match left and 1 more for the Crown (`clinched`). Careful: now and then the party comes a match late.
+- The party is only in the match in which it is settled. If another result settles it at a later kick-off, there is none; the champions still get the trophy on the last day.
+- The bus parade is only for a club with a manager of the league, and is there from the end of the season until the new one. It is watched by each on his own screen.
+- Division 2 champions get none of this.
+
+## Awards night (29 December 2026)
+- One button on Home, in place of "See the awards"; the list is at the end of the evening and in Season, Awards. No new menu.
+- Online, pressing it opens the night for everybody (`gala.open`). After that each screen runs on its own clock and can be skipped or closed by itself.
+- The three names are read in the order of the alphabet, so the order does not give the winner away.
+- At each individual award reveal, the presenter speaks the award and winner's name before the winner walks up. The browser's built-in English speech is used; the walk waits for the spoken line, with a short timing fallback. Team of the Season is announced as a group.
+- A presenter hands each award over, the same one every year. The guests stay in their seats and only clap (`polite` in the crowd); matches keep the jumping crowd.
+
+## Stadium page (29 December 2026)
+- The page draws the ground with the match's own code (`match/ground.ts`), so what is seen there is what is played in. The outside walls (`match/facade.ts`) are built only there, so a match costs no more.
+- No new building rules: same stands, prices and times.
+
+## Simulating (2026-12-29, Simulate and Holiday v1, step 1)
+- One command, `sim`, plays one day at a time and saves it. The screen asks again until the day is reached, so Stop and closing the game never leave half a day.
+- The staff have the jobs only while the day runs (`borrowed` in `jobs.ts`, `simRules` in `purse.ts`). Nothing about who does what is saved differently.
+- A new season stops it, so that the summer page is seen.
+- A release clause works as always.
+
+## Youth academy, step 2 (29 December 2026)
+- Job `head`, the last in `JOBS` so that nobody else's name or face changes. `HIRING.budget` 2.22m (was 2m): the same room for hiring as before.
+- Each judge's error is drawn by post and name, so a new one thinks differently. The Head of Youth's view also decides what happens in July if nobody says anything.
+- Training focus and habits stay with the youth coach. Intake: the Head of Youth never turns away so many that fewer than three of a class stay.
+
+## The 50-season transfer test: measured, nothing changed (29 December 2026)
+- `npm run fifty`: 51 seasons in 7 leagues through the game itself, with every match, cups, transfers, money, staff and coaches. Five leagues lasted 9 or 10 seasons; two stopped after 1 and 2, because the disk was full for a while. No league ran 50 years in a row. Two managers sat in each league and did nothing.
+- As planned (Transfers and Seasons v2, section 17):
+  - promoted clubs that went straight back down: 34 of 88, 39% (35 to 65)
+  - average best eleven after nine seasons, five long leagues: Division 1 76.9 to 76.8, Division 2 61.4 to 63.2 (under 2). One league alone moved 2.9 in Division 2
+  - squads 25 to 27 men, average age 26.8 to 27.8, 28.2 at most; no computer club below zero, nobody in the market twice
+- **Not as planned:**
+  - Prices are not stable. After nine seasons all prices together are 27% lower, the 50 dearest men 22%, and the man in the middle 1.7m to 1.1m. All five long leagues fell, by 10 to 35%. Wages went up by 10%, and the clubs' money stayed at about 800m from the first year on.
+  - In one of the five long leagues one club won 6 of 9 titles (at most half). The others: 4 of 10, 2 of 10, 5 of 10, 3 of 9.
+- Men without a club: 30 at the start, 82 after a year, 105 after nine. Still growing slowly.
+- Debt: computer clubs can't have any, so "fewer than one club in ten deep in debt" holds by rule. `fifty -- spender 3`, one manager who buys on credit whatever he can: warnings, points off and four forced sales, and out of debt again in the third year. The results of matches are made up there, so its points say little.
+- **Open for the balance:** why prices fall was not looked into.
+
+## Youth academy, step 3 (29 December 2026)
+- Loans of boys are not played out: whether he gets games follows from his ability against that club's squad. No fee; the borrower pays half his wage. Brothers' clubs never borrow. Everybody is back in July.
+- Own area is the old draw unchanged and free. Country 120k, abroad 300k a year (Division 2 pays the usual share). The July class comes from no further than where he looked on 1 January, so nobody can switch for a day.
+- A new position moves what he can become by how his attribute limits suit it; he grows 15% less that season.
+- A mentor looks after one boy; most with high leadership in the boy's own line.
+
+## Youth academy, steps 4 and 5 (29 December 2026)
+
+- Approaches last 14 days. One outgoing approach per club each season. The boy's chance to go uses club size, age, homesickness, closeness to the first team and any promise. Compensation rises with age and years at the academy; the existing academy books line records both sides.
+- A promise of a first-team place is kept at summer call-up age; a contract promise is kept when he reaches signing age. Brothers see only public boy details and their own staff opinion. The Head of Youth starts by asking before answering offers.
+- Measurement tool: `npm run academy -- 20 5 0 youth-v2`. Paired seeded cohorts, 20 leagues, five classes each; engine-only estimates, not full-game sales or compensation.
+- Through-game confirmation: `npm run academy -- game 1 careful 1 academy-game-confirm 4`. One normal 2027 class of 8, followed through 2031 in an isolated league. Actual academy ledger net 4.5m, building 0, Head share 1.1m, sales 0, compensation 0, first-team graduates 0. This is one seed and one class; it does not establish the five-class target. The game run is slow, so level 3 careful and neglected five-class runs are still outstanding.
+
+| Level / handling | Break even | Avg. useful graduates per five classes | Measured against target |
+|---|---:|---:|---|
+| 3 / careful / area | 90% | 1.9 | Miss: target is about 75% |
+| 3 / neglected / area | 90% | 1.9 | Miss: target is losing more often than not |
+| 1 / careful / area | 70% | 1.3 | Cheap, but “now and then” remains unverified in full game |
+
+Before tuning: same engine estimates. No constants changed because the estimate misses the balance targets and the single through-game cohort is too small to tune against. Step 5 remains open pending paired five-class level 3 careful and neglected runs, plus enough level 1 cohorts to check the squad-player target.
+
+## Smaller moments (29 December 2026)
+
+- Signings are shown to every brother, as a transfer is no secret. A loan is not a signing.
+- "Many years" for a farewell: he was there when the manager began, or has been with him for at least three seasons. The league is too young for a stricter rule.
+- Sitting is a posture of its own (`match/sit.ts`): the match's sunk-to-the-grass movement looked like crawling here.
+- The signing uses the game's skinned 3D kit mesh, posed by matching its shoulder seams to the player's hands. The back with name and number faces the cameras; the earlier flat plane and extruded board both read as rigid props.
+
+## Tactic Finder: the pitch (30 December 2026)
+- The shape pitch replaces the Starting XI list in results and the Library detail. Places come from `placesOf` on the tactic file's own base, with-ball and without-ball shapes, so a custom grid shape stands where the game would put it; the file's players give the positions and roles. A saved team adds numbers and surnames from `mappedXI`; without one the dots carry the position and the label under them the role.
+- `mappedXI.posIn` and `posOut` are one character of the formation string (`finder-match.ts` reads `formIn[i]` on a string), so the pitch does not show them: role names come from `roleIn`/`roleOut` or the file, positions from `slotsOf` of each shape.
+- The pitch is built from the stored tactic JSON each time it is drawn, so old Library records keep working without a new field.

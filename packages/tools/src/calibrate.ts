@@ -1,11 +1,12 @@
 /**
- * Compares the match engine with the targets in the plan (Match Engine Model, section 9).
+ * Compares the match engine with the Premier League (`premier.ts`). The win rates of better teams are the plan's own (Match Engine Model, section 9).
  * npm run calibrate                          2,000 matches a row
  * npm run calibrate -- 500 skillSpread=0.2   500 a row, trying another value without saving it
  * Add `sample` for Harrow Bay's sample teams, `level=60` for another standard of football.
  */
 import { HARROW_BAY, TUNED, type Tunables, type PresetId, PRESETS, tacticsFor } from '@bl/engine';
 import { playRows, type Row } from './batch.ts';
+import { usual } from './premier.ts';
 
 const args = process.argv.slice(2), n = Number(args.find((a) => /^\d+$/.test(a)) ?? 2000), only = args.find((a) => a.startsWith('only='))?.slice(5);
 const tunables: Record<string, number | boolean> = { ...(args.includes('original') ? HARROW_BAY : TUNED) };
@@ -25,16 +26,16 @@ const f = (v: number, d = 2) => v.toFixed(d).padStart(6), pc = (v: number, of: n
 let bad = 0;
 const check = (name: string, value: number, target: number, slack: number, d = 2) => {
   const ok = Math.abs(value - target) <= slack; if (!ok) bad++;
-  console.log(`${ok ? 'ok  ' : 'MISS'} ${name.padEnd(34)}${f(value, d)}   target ${target}`);
+  console.log(`${ok ? 'ok  ' : 'MISS'} ${name.padEnd(34)}${f(value, d)}   target ${target.toFixed(d)}`);
 };
 if (only !== 'styles') {
   const r = sum(0), t = 2 * r.n, s = (k: keyof typeof r.a) => (r.a[k] + r.b[k]) / t, tenth = (v: number) => v * 0.1;
-  check('goals per team', (r.goals[0] + r.goals[1]) / t, 1.35, 0.135);
-  for (const [k, name, v] of [['sh', 'shots per team', 12], ['on', 'on target per team', 4.3], ['foul', 'fouls per team', 12]] as const) check(name, s(k), v, tenth(v));
-  check('pass completion', (100 * (r.a.ok + r.b.ok)) / (r.a.pas + r.b.pas), 80, 3, 1);
-  for (const [k, name, v] of [['yel', 'yellow cards per match', 3.5], ['red', 'red cards per match', 0.1], ['off', 'offsides per match', 3.5], ['cor', 'corners per match', 10]] as const) check(name, 2 * s(k), v, Math.max(tenth(v), 0.03));
-  check('penalties per match', r.pens / r.n, 0.3, 0.03);
-  for (const [name, v, target] of [['home win %', r.w, 45], ['draw %', r.d, 26], ['away win %', r.l, 29]] as const) check(name, (100 * v) / r.n, target, 3, 1);
+  check('goals per team', (r.goals[0] + r.goals[1]) / t, usual('goals') / 2, usual('goals') / 20);
+  for (const [k, name, v] of [['sh', 'shots per team', usual('shots') / 2], ['on', 'on target per team', usual('onTarget') / 2], ['foul', 'fouls per team', usual('fouls') / 2]] as const) check(name, s(k), v, tenth(v));
+  check('pass completion', (100 * (r.a.ok + r.b.ok)) / (r.a.pas + r.b.pas), usual('completed'), 3, 1);
+  for (const [k, name, v] of [['yel', 'yellow cards per match', usual('yellows')], ['red', 'red cards per match', usual('reds')], ['off', 'offsides per match', usual('offsides')], ['cor', 'corners per match', usual('corners')]] as const) check(name, 2 * s(k), v, Math.max(tenth(v), 0.03));
+  check('penalties per match', r.pens / r.n, usual('penalties'), 0.03);
+  for (const [name, v, target] of [['home win %', r.w, usual('homeWins')], ['draw %', r.d, usual('draws')], ['away win %', r.l, usual('awayWins')]] as const) check(name, (100 * v) / r.n, target, 3, 1);
   for (const [i, w, d] of [[1, 36, 28], [2, 47, 27], [3, 58, 24], [4, 76, 16]] as const) { check(`${rows[i]!.name}: win %`, (100 * sum(i).w) / sum(i).n, w, 3, 1); check(`${rows[i]!.name}: draw %`, (100 * sum(i).d) / sum(i).n, d, 3, 1); }
 }
 console.log('\nrow                     win  draw  loss |  goals        | shots        | offsides     | pass% |  poss | energy');

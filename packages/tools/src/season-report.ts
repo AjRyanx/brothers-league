@@ -1,6 +1,6 @@
 /** Writes one season as pages to read: docs/sample-season.md and docs/sample-squads.md. npm run report -- [seed] */
 import { writeFileSync } from 'node:fs';
-import { ageAt, explain, lastRound, MENTALITY, makeWorld, ovrOf, usualScores, pickLineup, type Played, playRound, ratingAt, rateTeam, SHIFT, showingAt, slotsOf, startSeason, tableOf } from '@bl/engine';
+import { ageAt, explain, LEAGUE, lastRound, MENTALITY, makeWorld, ovrOf, usualScores, pickLineup, type Played, playRound, ratingAt, rateTeam, SHIFT, showingAt, slotsOf, startSeason, tableOf } from '@bl/engine';
 import { createRng, type Player, UNIT_OF } from '@bl/shared';
 
 const seed = process.argv[2] ?? 'first-season', s = startSeason(makeWorld(createRng(seed), seed), 1), games: Played[] = [];
@@ -56,7 +56,7 @@ list('Strongest players who hardly played', by((r) => r.p.ability, 5, all.filter
 
 const top = new Set(table.slice(0, 4).map((r) => r.club)), diff = (g: Played) => { const o = g.lineups.map((l) => rateTeam(l).overall) as [number, number]; return g.score[0] > g.score[1] ? o[1] - o[0] : g.score[1] > g.score[0] ? o[0] - o[1] : -99; };
 const closest = games.filter((g) => top.has(g.home) && top.has(g.away)).sort((a, b) => Math.abs(a.score[0] - a.score[1]) - Math.abs(b.score[0] - b.score[1]) || b.score[0] - a.score[0])[0]!;
-const shock = games.toSorted((a, b) => diff(b) - diff(a))[0]!, last = games.find((g) => g.round === 38 && g !== closest && g !== shock)!;
+const shock = games.toSorted((a, b) => diff(b) - diff(a))[0]!, last = games.find((g) => g.round === LEAGUE.rounds && g !== closest && g !== shock)!;
 for (const [title, g] of [['A top-four meeting', closest], ['The biggest upset, by strength', shock], ['A last-day match', last]] as const) {
   const m = g.match, [a, b] = m.st, h = r0((100 * a.pos) / (a.pos + b.pos)), sides = g.lineups.map((l) => rateTeam(l)), o = (f: (x: (typeof sides)[0]) => number) => sides.map((x) => f(x).toFixed(1)).join(' | ');
   out.push('', `## ${title}: ${name(g.home)} ${g.score[0]}-${g.score[1]} ${name(g.away)}`, '', `Round ${g.round}. ${name(g.home)} finished ${th(finish(g.home))} and ${name(g.away)} ${th(finish(g.away))}.`, '', `| | ${name(g.home)} | ${name(g.away)} |`, '|---|---|---|',

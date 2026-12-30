@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRng } from '@bl/shared';
-import { adapt, advance, assignRoles, canSlow, chooseSystem, type Lineup, makeProfile, makeWorld, manageMatch, type Match, PACE, pickLineup, playMatch, playRound, prepare, PRESETS, type PresetId, type Profile, ROLES, SHAPES, sitOnBench, slotsOf, startHalf, startSeason, tacticsFor, tacticsProblems, teamSheet } from '../src/index.ts';
+import { adapt, assignRoles, chooseSystem, type Lineup, makeProfile, makeWorld, manageMatch, type Match, pickLineup, playMatch, playRound, prepare, PRESETS, type PresetId, type Profile, ROLES, SHAPES, sitOnBench, slotsOf, startSeason, tacticsFor, tacticsProblems, teamSheet } from '../src/index.ts';
 
 const world = makeWorld(createRng('managers'), 'managers'), calm: Profile = { philosophy: 'balanced', risk: 0.5, thrift: 0.5, youth: 0.3, patience: 0.5, loyalty: 0.5, teaches: { Keeper: 0.5, Defence: 0.5, Midfield: 0.5, Attack: 0.5 } };
 const lineup = (i: number, form: Lineup['form'] = '4-4-2') => pickLineup(world.clubs[i]!.squad, form)!;
@@ -15,14 +15,15 @@ test('presets and shapes are legal, and every squad can fill every shape', () =>
   }
 });
 test('big clubs lean to possession and pressing, small clubs to blocks and counters', () => {
-  const rng = createRng(3), share = (rep: number) => Array.from({ length: 400 }, () => makeProfile(rng, rep)).filter((p) => p.philosophy === 'possession' || p.philosophy === 'high press').length / 400;
-  assert.ok(share(85) > 0.55 && share(25) < 0.3);
+  // three styles go forward (possession, high press, Gegenpress), two wait: low block and counter-attack
+  const rng = createRng(3), of = (rep: number) => { const l = Array.from({ length: 1200 }, () => makeProfile(rng, rep).philosophy); return { forward: l.filter((p) => ['possession', 'high press', 'gegenpress'].includes(p)).length / l.length, waits: l.filter((p) => ['low block', 'counter-attack'].includes(p)).length / l.length }; }, big = of(85), small = of(25);
+  assert.ok(big.forward > 0.55 && small.forward < 0.42 && small.waits > 1.5 * big.waits, JSON.stringify({ big, small }));
 });
 test('managers mostly keep their own style, and do not change system without a clear reason', () => {
   const own = world.clubs.filter((c) => c.system.preset === c.manager.philosophy).length;
-  assert.ok(own >= 34, `${own} of 40 play their own style`);
+  assert.ok(own >= 28, `${own} of 32 play their own style`);
   const changed = world.clubs.filter((c, i) => { const next = chooseSystem(c.squad, c.manager.philosophy, createRng(i), c.system); return next.form !== c.system.form || next.preset !== c.system.preset; }).length;
-  assert.ok(changed <= 6, `${changed} of 40 would change`);
+  assert.ok(changed <= 5, `${changed} of 32 would change`);
 });
 test('the right answer to each kind of opponent, at least nine times in ten, and never more than two', () => {
   let asked = 0, right = 0;
@@ -54,22 +55,6 @@ test('managers rotate, and the same seed gives the same decisions', () => {
   const play = (rounds: number) => { const s = startSeason(world, 1); for (let i = 0; i < rounds; i++) playRound(s); return s; }, s = play(9);
   assert.deepEqual(play(3).decisions, s.decisions.filter((d) => d.round <= 3));
   const used = [...s.clubs.values()].map((c) => c.squad.filter((p) => s.players.get(p.id)!.apps > 0).length);
-  assert.ok(used.reduce((a, b) => a + b, 0) / 20 >= 15, `${used} players used`);
+  assert.ok(used.reduce((a, b) => a + b, 0) / s.clubs.size >= 15, `${used} players used`);
   assert.ok(s.decisions.some((d) => d.why === 'next opponent'));
-});
-test('every half lasts two real minutes, however many chances it has', () => {
-  for (const length of [2700, 2820, 3000]) for (const chances of [0, 1, 4, 8, 15, 40]) {
-    const rng = createRng(length * 100 + chances), keys = Array.from({ length: chances }, () => rng.next() * length).sort((a, b) => a - b), dt = 1 / 30;
-    let p = startHalf(), slowed = 0, fastest = 0;
-    while (p.match < length && p.real < 200) {
-      const due = keys.length > 0 && keys[0]! <= p.match, start = due && canSlow(p, length), before = p.match;
-      if (due) keys.shift();
-      if (start) slowed++;
-      p = advance(p, dt, length, start);
-      fastest = Math.max(fastest, (p.match - before) / dt);
-    }
-    assert.ok(Math.abs(p.real - PACE.half) <= 2, `${chances} chances: ${p.real.toFixed(1)} s`);
-    assert.ok(chances === 0 || slowed >= Math.min(chances, 3) - 2 && slowed > 0, `${slowed} of ${chances} shown slowly`);
-    assert.ok(fastest <= PACE.fastest * 1.1, `${fastest.toFixed(0)} times normal speed`);
-  }
 });

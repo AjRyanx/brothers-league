@@ -1,6 +1,285 @@
 # Changelog
 
+## Your club page redrawn (2026-12-30)
+
+- Three columns on one screen, from 1366x640 up: club header with record, money, seats and academy, last five results and next fixtures, captain, key player and hot prospect; the eleven on one pitch in the base formation; kits, the 3D ground and a box with Table, Signings, Honours and Academy.
+
+## Transfer values follow the market (2026-12-30)
+
+- Player values now include a 3.5% annual market index, calibrated to the nine-season simulation drift. Ability, potential, age, contract length, recent performance, club strength and market fashion still shape each player's curve; club need still changes asking prices.
+- Added a smooth prime-age premium centered on 27, so established players in their peak years are not underpriced against younger prospects whose potential is uncertain. The potential premium now tapers through age 28 instead of disappearing between ages 25 and 26.
+- The market index is applied consistently to home and foreign player quotes, free-agent replacement estimates and release clauses.
+
+## Youth academy, through-game measurement (2026-12-30)
+
+- Added `npm run academy -- game [level] [careful|neglected] [classes] [seed] [followYears]`. It advances an isolated game, reads academy books and transfer records, and prints first-team outcomes per July class. Replacement value stays separate from cash receipts.
+- One level 1 careful validation cohort (8 boys, followed four seasons in one seed) had no first-team graduates or transfer receipts. Academy books netted 4.5m; the Head share was 1.1m. This is a single class, not the five-class balance test. Step 5 remains open.
+
+## Three-dimensional signing shirt (30 December 2026)
+
+- The signing cutscene now uses the game's skinned 3D kit mesh, printed with the new player's name and number on the back. His hands meet the shoulder seams as he lifts and turns it.
+
+## Shared holiday with a return date (30 December 2026)
+
+- In a shared league, a manager can go Away until a chosen date with the saved-team and transfer choices from the holiday window. Starting Away does not move the league clock; brothers continue when they are ready.
+- The assistant covers the absent manager, and the manager returns when the shared date reaches the chosen date. The lobby shows the return date, and the return page is available when they come back.
+- Transfer offers from brothers stay unanswered while the manager is Away.
+- Checked with a two-client server integration test: the shared date holds at start, the present brother advances it, and the Away manager returns on the chosen date.
+
+## Awards night announcements (30 December 2026)
+
+- The presenter now calls out each individual award winner by name before the winner walks onto the stage. Team of the Season is introduced as a group. Uses the browser's built-in English speech.
+
+## Pages fill sooner (2026-12-30)
+
+- Each 3D man and each ground is kept as a picture on this computer (`client/src/match/snapshots.ts`) and shown at once while the real one is made. The last ground stays built for five minutes. The app now uses port 4320, so what it keeps survives a restart.
+
+## Installers and an app of its own (2026-12-29)
+
+- `npm run installers` builds `Brothers League Setup.exe` and a disk image each for Apple-chip and Intel Macs into `../installers`, with Node, the game and the menu songs inside; no leagues.
+- The app (`packages/tools/desktop`, Electron) has its own window and opens on the main menu. Online, then Join a brother's game, finds hosts on the home network (`/who`) or takes an address. No browser.
+- How to play together: `docs/how-to-play.txt`, also inside the installers.
+
+## Youth academy, steps 4 and 5 measurement (2026-12-29)
+
+- Bigger computer clubs can approach unsigned boys; brothers can approach from their own screen. The boy decides after 14 days, promises can improve his chances, and age and time at the academy set compensation. Payments and receipts use the existing academy ledger line. Good released boys can join a computer club, and the Head of Youth can handle pending approaches.
+- The Academy page shows incoming offers and other brother academies with only the approaching manager's own opinion bars. Added `npm run academy` for paired, seeded engine estimates over five classes.
+- The estimate does not meet the step 5 targets: level 3 careful and neglected academies both break even in 90% of runs, so neglect is not reliably costly and care has no measurable edge. It values graduates and saved wages without playing full seasons, transfers or actual compensation. No balance constants were changed; full-game measurement remains open.
+
+## Money at real Premier League size (29 December 2026)
+- New leagues: transfer values, wages, TV, tickets, shirts, sponsors, prize money, staff, academy and stands are at real size. A top player costs 100m or more.
+- A club starts with what its name is worth: 200m for the biggest of Division 1 down to 30m, and 30m to 6m in Division 2. The same online. The club picker shows it.
+- Leagues from before keep their old money, so their books still add up. The figures are in `engine/src/world/*` under `priced(...)`.
+
+## Back from holiday (2026-12-29)
+- When a holiday ends, Home shows one page: results and the table then and now, money, who came and went, injuries, unread messages and what your staff did in your name. "Done" closes it. It stays in the save until then.
+- A signing or farewell scene waits until the page is closed, and none interrupts a simulation.
+
+## Go on holiday (2026-12-29)
+- Season, Calendar: "Go on holiday". Back on a day you choose, when the next window opens, at the end of the season or after the summer. The same two choices as for simulating.
+- You come back early for a big offer for a key man (one of your saved eleven, at his value or more: nobody answers it for you), a long injury to a starter (four matches or more) or a cup final. Each can be switched off.
+- "Come back now" ends it. The page that sums up what happened is step 4.
+
+## Awards and Ceremonies, step 5: smaller moments (29 December 2026)
+
+- A new signing: when a man joins a brother's club for good, everybody sees him hold up the shirt with his name and number. Loans and youth players do not count.
+- A farewell: a man who stops playing in the summer is carried off on two shoulders while the others clap. Not for a man who joined within the last three seasons.
+- Losing a cup final: the beaten men sit on the grass while the winners lift the cup, and their medals are silver. They are never in a picture of the winners; only the manager who lost gets a shot of them, during the cup's round of hands.
+- All three can be closed or skipped with one click. No sound.
+- The cup and the league trophy are lifted by the captain named at kick-off, also if he was substituted, sent off or never came on. The bus parade has the team sheet's captain at the front (it had the man with most matches).
+
+## Youth academy, step 3: where to look, paths and loans (2026-12-29)
+
+- Where to look (own area, whole country, abroad) and what kind (ball players, athletes, one line of the team). Looking further costs money each year and brings more gems, more misses and some who don't settle. It counts for a July class if set by 1 January.
+- Click a boy: what he works on, a new position, a first-team man of 28 or more to look after him.
+- A boy of 17 with a contract can be lent for the season (July, August, January). He grows faster if he gets games there, slower if he sits.
+- Two more jobs under Staff, Jobs: where to look and what kind (yours at the start), and academy loans (he asks, once in each loan window, for all of them together).
+
+## Simulating stops for news (2026-12-29)
+- Under the calendar, "Stop for" lists seven things: an offer, an answer, a staff question, an injured regular, the window or deadline day, a cup final, and every match of yours (the only one unticked at first).
+- When it stops, one line says why, with "See it".
+
+## Youth academy, step 2: the Head of Youth (2026-12-29)
+
+- A ninth person on the staff. Hired, let go and taken like the others; a save from before gets an ordinary one, and the staff budget is 220k higher.
+- Two opinions on every boy, the Head of Youth's and the youth coach's. Each can be wrong in their own way.
+- Three jobs under Staff, Jobs, each "I do it", "Prepare it" or "They do it": who stays from a new class, call-ups, academy contracts and releases. All begin at "Prepare it".
+- Lending out youngsters is now the Head of Youth's job.
+
+## Simulate to any day (2026-12-29)
+- Season, Calendar: click a day to come, then "Simulate to …". The days tick over, results land on them, and Stop ends it after the day that is running. Matches on the chosen day wait for you. It replaces "Go to this day".
+- Two choices, both optional: "Use my saved team" (else the assistant picks) and "My own transfer rules" (listed players, other offers, buying; else the staff buy and sell within your limits). Contracts are renewed by the assistant in both cases.
+- Playing alone only.
+
+## Faces come quicker (2026-12-29)
+- Head photos already kept on the computer show at once; new ones are taken four at a time instead of one. A face no longer stays blank if you leave a page and come back while it is being taken.
+- The faces of your own squad and staff are now taken in the background, one at a time, once the game is open (not during a match).
+
+## Stadium page
+
+- Club has a new Stadium tab: your own ground in 3D, as it is in a match. Drag to turn it, scroll to come closer, click a stand. Whole ground, from above or from the pitch, by day or under the floodlights, with the crowd or empty.
+- Each stand can be seen "as it would be" one size up before paying, with price, extra seats, income, years until paid for and what you would have left. A stand being built has its crane and a progress bar.
+- The outside of the ground now has walls, windows, the club's colours, ways in and its name (only on this page, matches are unchanged).
+- Your club shows the ground slowly turning, with "Open the stadium". Building stands moved from there to the new tab.
+
+## Awards and Ceremonies, step 4: awards night
+
+- After the last final, Home has "Awards night": a dark hall with a stage and a spotlight. For each award the three names, a pause, then the winner walks up in a suit and is handed the trophy by a presenter, with the numbers that won it. The guests stay in their seats and clap. Golden Boot, Playmaker, Golden Glove, Golden Ball, Manager of the Year, the Team of the Season standing together, and the Ballon d'Or last, lifted over his head. About a minute and three quarters; Next or Space skips to the next award, Close or Escape leaves.
+- Played together, it opens on every manager's screen when any one of them presses the button.
+- Men in suits now have feet, with black shoes: also the manager in the champions' scenes and on the bus.
+
+## Awards and Ceremonies, step 3: champions
+
+- After the champions' last league match, watched in full with 3D players: the other team stands a guard of honour, the whole club and the manager take medals onto the stage, the captain lifts the league trophy (silver, with a gold crown), it goes from hand to hand, a photo, and a lap of the ground. The photo is kept in Season, Awards.
+- When the title is settled before the last matchday, the champions have a short party with confetti that day. The trophy waits for the last match.
+- After the season, Home has "Watch the bus parade" when a manager of the league is champion: an open-top bus with the squad and the trophy through a street full of their supporters. Close or Escape ends it.
+
+## Youth academy, step 1: your own youth squad (2026-12-29)
+
+- Club, Academy: the boys of 15 to 19, what the youth coach thinks each can become, and Sign, Move up and Release.
+- A class of 6 to 10 arrives each July. A report comes on 1 January, decision day on 1 May.
+- A manager's club no longer gets a free youngster for every man it loses. Its own boys fill what it can't do without (18 men, 2 keepers in the turn of the year, 20 after the summer).
+- Saves from before get a squad of 14 when they are opened.
+
+## Staff, My people (2026-12-29)
+
+- A card also shows which men somebody is busy with now: extra training, injured or tired, followed, last spoken about, and for the assistant the best rated men outside your eleven. Coaches have a line for how many of their men gained, stayed the same or fell back.
+- The panel on the right shows the same men with a link to where you decide about it, and on taller screens the jobs this person has.
+
+## Awards and Ceremonies, step 2: the cup lift
+
+- After a final of the Open Cup or the Continental Cup that is watched in full with 3D players: the losers walk past and take their medals, the winners' whole squad and their manager climb onto a stage, the captain lifts the cup, confetti and fireworks, the cup goes from hand to hand, and everybody stands for a photo. A click or Space skips it.
+- The photo is kept and shown in Season, Awards. A click makes it large.
+- With Short or Off, or drawn players, there is no ceremony and no photo.
+
+## Club Finances, step 3: matchday and shirts
+
+- **Ticket price** under Club, Finances, Deals: cheap, normal or dear, set before the first match and kept for the season. Cheap keeps the ground nearly full and sells more shirts. Dear empties seats when you lose or stand low.
+- The crowd follows the price, your form, your place, the visitors and cup ties. The match shows as many as came.
+- **Shirts sold**: a new income line, more for winning and for known players. A player's page says what his name sells.
+- **TV in three parts**: an equal share, money for your place, and money for each match shown live. Your next match says "Live on TV" on Home.
+- Fixed: "On 1 June you will have" left out the second half of the league until it was drawn.
+
+## Club Finances, step 2: sponsors
+
+- Club, Finances, **Deals**: a shirt sponsor, a kit maker and a name for your ground. Each runs one to four years. When one runs out, on 1 June, three firms make an offer: safe, bonus (more for the top half and a cup final) or long (money today). A new league can choose its shirt before the first match.
+- The shirt carries the name you signed and your maker's sign. The kit editor no longer picks the sponsor. A new ground name shows on the stand and elsewhere, and fewer come for one season.
+- 3m a year moved from TV money into the deals. Together it is what it was.
+- Sponsors no longer follow your wage budget.
+
+## Club Finances, step 1: see it
+
+- Club, Finances has two views. **Now**: what you will have on 1 June, from a bad finish to a good one, your money month by month, wages against income (the Premier League pays 65%), what is still to come and who earns the most. It counts only what is signed. **Books**: a month as before, or the season so far.
+- The offer for a player says what you would have on 1 June.
+- The line's solid part starts with months that end from now on. Older months were not kept.
+
+## 2026-12-29: who the question is about, and a promise of a place
+- A question about one of your players now shows his card: face, position, age, level, wage, contract and this season.
+- A man who fears he would not play can be promised a place on the offer form. He then judges your club as if he were first choice. He has to start 6 of your next 10 matches (a hurt man is waited for), or he goes on the list and no promise is believed again that season. `server/src/pledges.ts`.
+
+## 29 December 2026: Youth academy card
+- The youngest men stand in one column, so names no longer spill past the card.
+
+## 29 December 2026: Awards (Awards and Ceremonies v1, step 1)
+- After the season's last final: Ballon d'Or, Golden Ball (21 or under), Golden Glove, Golden Boot, Playmaker, Manager of the Year and Team of the Season, from league and cup numbers.
+- Season page, "Awards" tab. The player card lists his awards and medals. The end-of-season screen leads to them, and the owner writes a letter with the winners.
+- Cup and Continental matches are now counted, apart from the league (`cup_numbers`, migration 30). Cup matches played before this are not counted.
+
+## 29 December 2026: Staff tracksuits
+- Coaches and managers in a tracksuit were drawn without their jacket, hidden along with the players' anthem jackets. Only a jacket over a football shirt comes off now.
+
+## 29 December 2026: Club page
+- Finances (the former Transfers, Books) are a second view on the Club page. Transfers keeps the transfer money and wage line for shopping.
+- New "Club" tab: badge and kits, the stadium (with a plan of the stands), the youth academy and your youngest men, and past seasons. Building moved here from Transfers, Books, and the "Badge and kits" button from Squad.
+
+## 29 December 2026: Badge and kits
+- Squad page, "Badge and kits": draw your club's badge (8 shapes, 10 patterns, 30 symbols, 2 colours) and its four kits (12 patterns, 7 colours, sponsor), seen on a 3D man.
+- Every summer every club brings out new kits in its own colours. A brother can keep his for another season, and finds the old ones in the museum.
+- The club's own badge is now on the shirt, shorts and jacket in 3D.
+
+- 2026-12-29: a new league has a past. The first half of the season before is played in the background (`server/src/past.ts`, about a minute or two) and kept as numbers only, so the numbers page, the analyst and the verdicts have something to go by in the first summer. Off in tests (`Game.past`).
+- 2026-12-29: one list of names. The scout’s Monday names are the best new man on each brief; the old “your scouts look for” boxes are gone (they no longer follow a saved profile).
+- 2026-12-29: `npm run bot`, a blind player that clicks through the game in a window and reports what breaks (`packages/tools/src/bot.ts`, report in `bot-report/`).
 ## Unreleased
+
+- For checking: `npm run fifty` plays long leagues and shows prices, money, strength and champions; `npm run wide` counts goals, assists and crosses by position.
+- Your ground: under Transfers, Books, in the box Building, you can make stands bigger, one at a time. It takes ten months, half the stand is closed until then, and a crane stands behind it in the match. New seats bring more tickets, and more of them are sold the higher you stand. A bigger ground costs more to keep.
+- Youth academy: five levels, in the same box. Each one takes eleven months and costs money every year. The youngsters who come in July can become better, and now and then one is a rare talent. No more of them come, and your youth coach still counts.
+- Head coaches have careers. From 62 on they may stop. One who was sacked waits up to three years and can turn up at another club, with his face and habits. The July letter says who came from where, and so does the report on your next opponent.
+- Debt: you can spend more than you have. The offer for a player says what you would owe and what that means. Transfers, Books shows four steps: interest; buying only with money from sales; no buying and 3 points off; 9 points off and your dearest man sold. Points go only after a warning letter and a month to put it right. The table marks lost points with a star. You are never sacked for it.
+- The Crown, step 8: balance. 9 more ready men abroad in attacking midfield and on the wings (209 men in all), so there is more to choose between 8m and 20m.
+- Moneyball, step 7: players abroad. A brief on the Recruitment tab can say Where: Abroad. Then your scout also brings talents up to 21 who are not good enough yet but could become starters for you. Nobody has numbers on them, so you only have his word, and the page says so. Men abroad now show their country in the lists, where it said "No club" before. A talent who could become a starter is "Watch him first" or "Risky", no longer "Leave him", as long as his wage fits.
+- The Crown, step 7: the world market. 200 men play abroad, at clubs that are no part of the game: 75 talents up to 21, 90 ready players and 35 old stars. You find them under Transfers with Where: Abroad, and they cost a fee like everybody else. Your staff know them less, so buying one is a risk until the scout has followed him. The scouts can look everywhere, not abroad, or only abroad. On 1 January and 1 July many of them are gone and new ones are there; whoever you follow or have an offer for stays. The other clubs buy there too, and a club that sells a man now buys another one who exists, abroad, without a club or from Division 2. Before, a new man was made up for it. Leagues from before get the market when they are opened.
+- Moneyball, step 6: the market learns. In January and July the clubs look at all signings since: what did the good ones have in common? They pay a bit more for that from then on, and men without it get a bit cheaper. What nobody buys any more goes out of fashion. A manager's signings are watched more closely than a computer club's, so your brothers can spoil your bargain by copying you. A letter tells you what has become dear and who taught it, News under Transfers shows it, and the price of a man says when it touches him. Four computer clubs buy by numbers: they see men more clearly and go for the same ones as a good profile. News names them.
+- Moneyball, step 5: Looking back, a new tab under Transfers. When somebody joins, the game writes down what your analyst and your scout expected of him and what his numbers were. After 12 matches a letter tells you how he turned out and why: too few matches, Division 2, lucky goals, a bigger club, or numbers that held. Each of your profiles is tested too: whether its best five are still good 12 matches later, beside how many men of that kind are. Your analyst and your scout are now also judged on men you did not buy, two of them from every opponent, and from 10 men on you hear what they always get wrong, if it is no chance. The names your scout brings on Mondays are counted apart. All of it is seen by you only.
+- A half with many goals keeps its length better: a goal is still shown again, but less often from two sides. After a goal no man sprints faster than a man can to reach the ball from the kick-off.
+- Staff, step 6, ambition and poaching: under Staff, Market, "At a club" you see who works for the other clubs and your brothers, and in the two transfer windows you can take them. Their club is paid from your staff budget and has three days to offer more. A computer club can come for one of yours too. Your people sometimes ask for a better contract, doubt your football, or feel ignored, and whoever is unhappy is easier to take. When the physio wants to rest a man who is much better than the next one, a coach says so. Each July two or three computer clubs that did badly for their size get a new head coach, and that can be your assistant.
+- Staff, step 5, money jobs: under Staff, Jobs, Money you can let your assistant renew contracts and answer offers, your youth coach lend out youngsters and your scout buy. Each has limits you set, such as the highest wage, the lowest price, men who are never sold, and the most for one man and in one window. All four are off at the start. The scout only buys a man if your analyst agrees that he helps. They go on while you are away, and never deal with a brother.
+- Staff, step 4, football jobs: a new tab "Jobs" on Staff. Nine jobs, each done by you, prepared by your staff for your yes or no, or done by them alone: the eleven, resting tired men, shape and style, the next opponent, substitutions, set pieces, what the coaches work on, habits, and whom the scout follows. "Look after everything" hands over all of them. What they did alone is one line on Home that leads to the list. They work on the morning of your match and on Mondays, and you can still change everything. How good they are counts: a poor assistant leaves a better man on the bench now and then, also when he picks the team because you are away. New at the start: each coach now works on what fits your football, until you choose something else.
+- Staff, step 3, training: a new tab on Staff. Each coach works on one thing until you change it: finishing, creating, pressing, heading, reflexes and so on. It moves what a man learns, it doesn't make him better all round. Three men for each coach get extra training or learn a habit; until you choose, he picks the youngest who play. Better coaches make men grow more in July and keep the old going longer. Everybody up to 21 belongs to the youth coach, who also decides how good each July's youngsters are. In January every coach says who is getting better and who is losing ground, and in July you see whether he was right. A good physio shortens injuries by about a quarter, a poor one makes them longer, and his record shows what is usual. When a good man could be back one match early, the physio asks you, and he can be wrong.
+- Staff, step 2, the market: about 20 people without a club, the same for all of you, on Staff under Market. You offer a wage and one to three years, and the answer comes the next morning. He asks for less if you play his football, stand high or employ somebody he knows. If brothers want the same one, the better offer against what he asks of each wins. Your old man in that post leaves with what is left of his contract, at most a year's wage, and goes on the market. A post can be empty: then the assistant covers it, clearly worse. In the last year of a contract you can offer a new one. Whoever has not signed by 30 June leaves; while you are away contracts go on for a year. Staff have a budget of their own, 2m a year and more after a good season. It never becomes transfer money, and half a year of it can be kept. Books show what your staff really cost. The scout and the analyst have a record: what they said about men who joined you, and what the men turned out to be. A new coach's work tells in full after four matches.
+- Staff, step 1: eight people work for you: assistant, attacking, defending and goalkeeping coach, head physio, chief scout, analyst and youth coach. Each has a name, a past, a reputation and a contract, on a new page, Staff (key 6). The attacking and the defending coach share the midfielders. Your own coaches now count in your matches and when you teach a habit; before, it was the hidden computer manager your club was made with, so brothers had better or worse coaching without knowing it. All of you begin with ordinary people who cost the same. A coach teaches better when you play the football he believes in. Nobody tells you how good somebody is, but his record begins: who gained on the rest of the league with him, how the assistant's teams did, how long men were hurt. Leagues you have get their people when they are opened. Hiring, sacking, the staff budget and training come in the next steps, and until then Books shows the same staff cost as before.
+- Fewer ghost touches: when a defender gets to a pass before the man it was for, he is now seen at the ball, and he can only do that from within 3 metres of it. After a late goal, when there is no time to celebrate, two men no longer wait inside each other for the kick-off.
+- The pitch no longer stays grey for somebody who opens the match just as it kicks off.
+- Moneyball, step 4: Recruitment, a new tab under Transfers. It names your three weakest places and what your tactic asks for there. A profile is three to six numbers, each counting some, much or very much; your analyst has a draft for every role, and a poor analyst has poor ones. Everybody in both divisions gets a score for it, with filters for division, matches, age, price, wage and contract. The chart shows score against price, with what you can pay. Profiles can be kept, and the scouts can bring you men by one on Mondays. On a man's Numbers page you can compare him with one of yours and find men who play like him. Your scout follows up to five men, sees each once a week, is sure after three weeks and writes to you.
+- The six Giants (The Crown, step 6). Falkenhain, Valdoro, Castelferro, Monteluz, Oosterdam and Clairval are clubs abroad, each a different problem: one presses high, one keeps the ball, one defends deep, one breaks fast, one attacks down the wings, one plays everything to a great striker. They play no league, but they have squads, coaches, grounds and money, age like everybody, and buy and sell in the same market. An older league gets them when it is opened. Your men and clubs stay as they are.
+- The Continental Cup. The champions and the Open Cup winners go there next season, or the runners-up if one club wins both. They meet the six Giants in a quarter-final in February, a semi-final in March and a final after the Open Cup final, one match each, with extra time and penalties. Home clubs play at home against a Giant and cannot meet in the quarter-finals; the final is on a neutral ground. 10m in prizes for the winner. There is none in a first season: Europe is earned.
+- Season has a page for the Continental Cup, which shows the Giants from the first day, their stars, and who would qualify now. Transfers can show only men from abroad.
+- The report of a match with extra time no longer shows those words as large as the score.
+- The Open Cup (The Crown, step 5). All 32 clubs of both divisions, five rounds, one match each time: last 32, last 16 and quarter-finals before January, the semi-finals in April and the final on 1 May, after the league. Rounds have weekends of their own. The first draw comes after matchday 4, and brothers can meet at once. The weaker club plays at home; the final is on a neutral ground. The winner of a tie gets prize money at once, from 300k to 2.7m, 6m in all, and whoever lifts the cup is forgiven a place in the bottom two. A new league is needed, or your next season: one that is past matchday 6 has no cup.
+- Extra time and penalties. A cup match that is level after 90 minutes goes on for two short halves, with a sixth change, and then to penalties by the real rules: five each, then one each until somebody misses, and nobody shoots twice before everybody has. You choose who takes them and in which order, in Team under Set pieces or in the break before the first one. The scoreboard shows every penalty as it is taken. Away, your assistant keeps to your order.
+- Season has a page for the Open Cup with every round and result. Cup matches are in your season, the calendar, the reports, the newspaper and Past seasons. They do not count for the table, the top scorers or a man's league numbers, but they do for energy, injuries, form and bans. His page says what he did in the cup.
+- The newspaper no longer fails after a match against a club of the other division.
+- In a break the text line no longer covers the button that starts the next part on a small screen.
+- No more overall numbers. How good a club, a part of your team or a man is, is now said in one way on every screen: where in the league he belongs. Five bars, which can be half full: Division 2, Lower table, Mid-table, Top six, Title. A question mark means your staff are not sure, lighter bars show how far a man could still get. An arrow says better or worse than usual or than before, two arrows clearly so. Star, Starter, Squad man, Backup and Not for us stay as a second word for other clubs' men: what he would be in your team. Attributes of your own men stay exact. The newspaper and "Export for AI" use the same words.
+- Moneyball, step 3. You no longer see how good men of other clubs are, and your brothers don't see yours. OVR, attributes, limits and form are exact for your own men only. For everybody else your analyst (from his numbers) and your scout (from watching him) say what he would be in your team: Star, Starter, Squad man, Backup or Not for us, how sure they are, and why. They can be wrong, always in the same way, and more matches help. Traits and the weaker foot show once your scout has seen him. A man you sign is a guess ("74?") until he has played five matches for you. Prices and wages follow what the market believes: goals, the name of his club, his last matches, his age. Computer clubs buy by opinion too. The search has "For you" in place of OVR.
+- What a place is worth (The Crown, step 4). Prize money on 1 June goes from 30m for the champions down to 14m for 16th, and 9th, the best of the lower group, gets as much as 6th. The table shows the prize for each place. In the bottom two, computer clubs go down. One of you stays up and pays for it: a quarter of the transfer budget goes, and one of his three most valuable men has to be sold. The owner asks him which one, behind the Continue button. If he says nothing, the least valuable of the three goes. The fee is his to spend.
+- The end of a season: the champions' captain stands on Home with the new trophy, beside your place, your prize, the best of the rest and the top scorer. Past seasons show the champions, the best of the rest, the top scorer and how many titles each club has. The summer page fits on one screen, with the league in one card.
+- The Crown (step 3 of the plan). The leader of Division 1 wears the Crown from matchday 6, and until then last season's champions do. In a new league nobody has it before matchday 6. Whoever beats the wearer gets 4 points; a draw is 1 point each. Another club takes it only by going above the wearer on points: level is not enough. After the cut it stays in the title group, and Division 2 has none. You see a small crown beside the club in the table, your season, the fixtures, on Home, in the dressing room and on the scoreboard, and a column in the table counts the extra points. You get a letter when you win it or lose it. Computer managers send their strongest men against the wearer, without resting anybody, and may change three things in their plan instead of two. A league begun after the two halves came in opens as before, and its points are counted again by this rule.
+- Season: your own match in the list of fixtures is on one line again.
+- Commentary: two commentators in every match. One calls the play: the men on the ball, crosses, shots, saves, cards and goals, louder as it gets more important. The other, a former player, says why, when there is time. They know the score, comebacks, late winners, second goals and hat-tricks, who has wasted his chances and who has all the ball. They stop in the middle of a word when something bigger happens, leave the crowd alone after a goal, and do not repeat themselves from match to match. A slider beside Sound turns them down or off, on each computer.
+- Faces: every man has his own hairline, high or low, back at the temples with the years, some with a peak. Hair has strands and shine, and barbers fade the sides. Beards and moustaches grow round the mouth in one piece with thin edges. Faces are calm at rest instead of frowning, eyebrows begin softly, and cheeks and pale skin have a more natural colour.
+- The season has two halves (The Crown, step 2). Until December everybody plays everybody once. After matchday 15 the table is cut: the first eight play for the title, the others for their place, everybody in his own group twice, 29 matches in all. The title group begins again with a head start of 8 points for the first down to 1 for the eighth; level on points at the end, the better first half counts. The lower group keeps its points. The matches of the run-in are drawn at the cut and begin in January. The table shows a line where the cut will be, and both groups after it. Division Two has the same. A new league is needed.
+- A club's overall is right from 1 July when men came or left in the summer. Before, the old number could stay until the first matchday.
+- Calendar: "Go to this day" stops on that day also when your own match is the next one to be finished. Before, it went on to the match.
+- Export for AI: a button on the Squad page saves what you can see as one text file (my team; my team and the next opponent; the whole league). It has the squads with every attribute, your plans as tactic files, your matches with their numbers and chances, tables, results and fixtures, and how to write a tactic file.
+- Team: tactics as files, under Plan. "Save as a file" and "Load a file" carry a tactic to another league or to a brother. `docs/tactic-files.md` explains the format so anybody, or an AI, can write one; `npm run tactic -- file` checks it. Three examples in `tactics/`.
+- Matches: what a manager asks of a man counts in full. A man's own dribbling decides more when he takes an opponent on. Fewer hopeful crosses, and more after an overlap. On a wet pitch passes go astray more often. A corner waits until the men who stay back are back. A ball over the line is out at once. Every offside is in the match record. After a goal nobody runs back faster than a man can. A goal no longer goes through the keeper's gloves on screen, a foul is seen man to man, and "I'm away" is no longer covered by the panel.
+- Matchday, on the game's own pages. When Continue reaches your match you are on Home, at the hour of the match. The line of days becomes the line of the matchday: its matches in the order they are played, with the results that are in, yours marked, and your brothers' names beside their clubs. Below the match, your assistant and your physio say what to look at, you see what a win, a draw or a defeat means in the table, and your eleven with who is above or below his usual level. A click on a man leads to his job. The menu stays, and "Submit team" on Home or Team starts the match; what you changed goes in without saving it first. The separate dressing room with three steps is gone.
+- Team: the team sheet stands beside the pitch every day, with energy, last ratings and what each man shows today. New beside it: Opponent, with who coaches them, how they play, their strongest men and who is out.
+- With brothers, time stops at each kick-off that one of you plays in. The bar shows whose team is in, and the match begins when all of them are, when the time to get ready is up, or when the host presses "Start now". Then the team that was last saved plays. Whoever is away is not waited for, and you can take your team back until the match begins.
+- Matches run faster and look the same: each player throws his shadow in one piece, and far away he is drawn in fewer. That is a third fewer pieces a picture. The 3D picture is there about 30% sooner after you open a match, with a shorter freeze. A finished match leaves the graphics card at once, so a long evening stays quick.
+- The 3D players reach a brother's computer much sooner: about 41 MB instead of 118 the first time, and nothing the next time. The picture test waits for them before it measures.
+- Sky and surroundings: clouds that fit the weather and drift with the wind, a sun that goes down, stars, and hills far away. Around the ground is a real town with streets, houses, round trees, street lamps and a full car park. Big clubs play among city blocks, some small ones beside a park. Windows are lit in the evening.
+- Managers, photographers, ball boys and everybody in the crowd wear shoes.
+- Stands and the side of the pitch: rails, stairs, exits and steel under the roof. Advertising all around the pitch that rolls on now and then (painted boards in a village ground). Substitutes and managers at the dugouts who feel with their team, photographers beside the goals, ball boys, and stewards who watch the crowd. The big screen, where a ground has one, shows the score, the minute and who scored.
+- Grass and lines: the lines are white and sharp from every camera, a little uneven like real paint. The mown stripes are strong along their length and faint across it, and light and dark change places from the other side. Close to the camera the blades stand up. In front of the goals, on the spots and where the assistant referees run, the grass wears down from August to March.
+- Light in matches: stands, roofs and floodlight masts throw a shadow on the pitch that moves with the sun. It is darker under the roof, under the tier above and between the rows. In the evening the floodlights glow, the grass is bright, and the stands get darker towards the back; the crowd can be seen better than before. With drawn players there are no stadium shadows. It changes nothing in the match.
+- Tackles: the defender's foot goes to the ball. The ball no longer moves to his leg because he is going to win it, and it goes off past him, not through him.
+- The crowd looks like people: men and women of all ages in shirts, coats, scarves, hats and hoods, photographed from the game's own 3D people. They sit, watch, clap, get up at an attack, jump at a goal, hold their heads after a miss and go home early when it is lost. Scarves go up before the kick-off. Flags wave on poles, banners hang on the walls behind the goals, stewards stand beside the away fans, and umbrellas go up in the rain. Real seats, closer together. It changes nothing in the match.
+- "Picture" under the pitch: 3D auto, high, medium or low, or drawn players. Auto lowers the picture on a slow computer, never in the middle of an attack, and remembers it on that computer. `/picture.html` at the game's address tests a computer in about a minute.
+- Matches: feet stand on the grass and no longer slide over it, whichever way a man runs, and small men far from the camera do it too. The ball turns without a foot at it less often.
+- Players: each man has his own way of wearing the kit (high or rolled-down socks, grip socks, wrist tape, undershirt, rolled sleeves, shirt tucked in, short or baggy shorts), the same in every match and picture. Arms and legs show muscles and veins close up. The referee wears a watch and a camera by his ear.
+- Team: a chosen man's pages fit on one screen of 1366 by 768 again. On a low screen, who could play instead of him takes one line each, with the whole sentence when the mouse rests on it. The distance between his two places stands under Height.
+- No empty places in a new game. Home shows your first five matches until you have played. Squad shows playstyles until there are reasons, and on Form what a man would show if the match were today. Transfers: your three weakest places, with how many better men you could pay, one press from the search; Books shows how you stand before the first month; My deals gives the day of the scouts' names. Season: the strongest attackers until somebody scores, and the ideas in your plan until one was tried. Columns for matches, goals and rating wait for the first match. The welcome no longer says "Saturday".
+- Home: for two days after a match, a card with a headline and two sentences, a line from your supporters and one from the other manager, all read from the match, the results and the table. It takes the place of "Last five", which is back on the next matchday. When a brother runs the other club, no words are put in his mouth. It changes nothing in the match.
+- Home: the points in the small table are no longer cut off when four cards are shown.
+- Home: "What came of it" shows up to three things you changed before your last match, each with what was counted in it and in the match before: settings, ideas, corners, men in and out, a new place, role or instruction. Numbers only, no verdict. A click opens the match report. "Looking back" replaces "Earlier news": all your matches of the season with your changes, and the old messages between them. Matches played before this have no list.
+- The pitch has its four corner arcs.
+- "Go forward" and "stay back" count again. Since 27 December full-backs told to join in hardly ever ran past their winger. A Crosser at full-back crosses clearly more than a Runner again, and a winger who shields the ball plays it to the full-back running for him.
+- Jobs without the ball (screen, cover, track back, tuck in, guard the wing) can be seen in the match again.
+- The assistant gives the cut-back to somebody whose role takes him far enough forward.
+- Team: changes you have not saved are still there when you come back to the page, until your next match. The yellow dot on Team shows it on every page.
+- Fixed: the Team page of a club that plays Gegenpress did not open. Saved games are repaired by themselves.
+- Centre-backs: the gap one leaves when he goes with a striker is now used with a short pass into it. A Reader covers it and gets goal side of the runner early; two Stoppers leave it open.
+- Playstyles count everywhere, not only in the match. One sentence says what a man does in the role you give him: on his card, on the Team page, and for everybody who could play instead of him. It also says with whom he goes well, or does not. Transfers: search for men who go with one of yours ("Goes with"), and the playstyle list only shows what the chosen position can have. The scout says when somebody goes well with one of your men. The opponent report describes up to two of their men in any position. The assistant and the other managers choose man, role and the one beside him together, and clubs buy for pairs too.
+- Menu music: the menus play the songs in the `music` folder, shuffled, with next song, on/off and volume. They stop during a match. With an empty folder the game's own track plays.
+- Sound in matches: the home crowd (hum, rising as a goal comes near, roars, "ooh", applause, boos, chants and drums, walk-out and full time), the referee's whistle, the post and bar, and the net. Kicks are silent. "Sound" slider under the pitch, kept on each computer. Real recordings, free to use: `packages/client/public/sound/CREDITS.md`.
+- Match sound, after the first try: a new referee's whistle, and the crowd reacts at once. The server now tells the screens the moment the picture reaches a save, miss, goal or card, and the slow starts of the recordings are cut off.
+- Centre-backs play like themselves. With nobody near him he carries the ball out (composure, dribbling), or looks past their midfield (passing, vision). When a striker comes short he goes with him or leaves him to a midfielder, and his partner covers the hole: positioning decides how well. Four playstyles (Stopper, Reader, Carrier, Passer) and three traits (stays on his feet, steps into passes, changes sides). The Team page warns when both centre-backs go to the ball. New headers: with a man against him, and going back.
+- Goalkeepers play like themselves, and every attribute shows. Aerial and positioning: he comes for crosses and catches, punches, drops or misses them. Handling: he holds a shot, pushes it wide or drops it in front of a striker. Positioning, composure and pace: he comes out for balls behind the defence, also outside his box, with his feet only. Distribution: kicks reach their man or slide off his foot. Vision: he sees the quick throw. Three playstyles (Shot-stopper, Commander, Passer) and three habits (Throws it quickly, Punches it, Stays standing), also in existing saves. New movements: punches, throws, a claim that comes too late, making himself big.
+- Search: Ctrl+K (Cmd+K on a Mac) or the magnifying glass finds any player, club or page, also without accents.
+- Back: the arrow in the bar, the browser and the mouse go to the page before, with the same tab and the same player open. It no longer leaves the game.
+- Rest the mouse on a player or a club, and a small card says who that is.
+- The main button says what it is doing while the server works (Continue, Quick result, Play match), with a moving line. `busy` in `state.ts`.
+- Results carry W, D or L beside the score. Two clubs in nearly the same colour get different halves on Home. "Suspended" no longer runs into the energy bar, and the coach's text on Home is no longer cut on low screens.
+- Main buttons are dark enough to read for clubs with a light colour.
+- Plan for the rest: "LAN Football Manager Full Project Plan – User Interface (v1).md".
+- Matches: strikers differ. A cool, clever one shoots at the right moment and picks the right finish; a poor one takes a touch too many, chooses badly or scores less of the same chances. Finishing, composure and long shots count for much more.
+- Matches: goals from outside the box happen now, about one in four or five matches, mostly from men who are good at it.
+- Matches: defenders hold their line when somebody runs behind them, also without the offside trap. With the trap they catch more, and risk more.
+- Matches: one against one, he finishes in more ways and goes round the keeper less often. A beaten keeper is up again sooner. In front of goal one defender goes to the ball and the others pick up free men.
+- Matches: goalkeepers matter. A top keeper concedes about 11 fewer goals a season than a modest one in the same team; before it was about 3.
+- Legs no longer knot in turns, a ball knocked off a man does not wait behind him, dribblers reach further for the ball, and men whose ways cross go round each other. `npm run glitches` measures it.
+- Attacking midfielders: they look for the gap between the opponents' midfield and defence, where a pass can reach them. With a man at his back he turns past him, lets the ball run past them both, holds him off or gives it back at once: first touch and acceleration decide how it goes. Four playstyles: Creator, Carrier, Runner and Sharpshooter; about four in ten have one, also in existing saves. When the striker comes short, he goes behind. Strikers and wingers who come inside use the same gap.
+- Matches: good tacklers win the ball clearly more often, and are much harder to get past. Poor ones are easier to beat.
+- Matches: a clear chance is worth what it looks like. A free man close to goal scores far more often, an empty goal is nearly always a goal, and hardly anybody plays the ball back when he can shoot. In return defenders get between the ball and their goal and cut out more passes in the box, so there are fewer clear chances, and more corners. `npm run clear` measures it.
+- Matches: players no longer walk straight through each other as often. They see each other coming and step aside; the man on the ball holds his line. Some overlap remains in crowds and tight duels.
+- Main menu: the manager stands in one of seven ways (folded arms, hands clasped, hands on his hips, thinking, clapping now and then, one hand on his hip, one hand on his sleeve), breathes and looks round. Every time you come back he stands in another way. Works for men and women in every outfit.
+- Home and the player card: the players have five ways to stand of their own, and another one every time you see them.
+- Fists look like fists: the thumb lies over the fingers instead of sticking out, on the cards, in the menus and in matches.
+- Line-up cards: twelve more poses, among them a hand over the face, pointing at the badge, showing the badge with both hands, the ball thrown up, and a thumb at himself with the ball in the other hand. A man alone on his card can also spread his arms.
+- Line-up cards: twenty different poses (salute, finger to the lips, hand to the ear, the ball on his hand, hands behind his head and more). In one match no two outfield players stand alike, and the next match mixes them anew. Keepers and managers have their own. Hands and arms rest on the clothes and on each other instead of going through them.
 - New preset: Gegenpress -- maximum mentality, maximum pressing, high line, overlapping full-backs, through balls and late runners. The most attacking style in the game.
 - Team and match tactics board, In play: labels now nudge aside only a little and along the shorter way, so without the ball the men stay in their real shape instead of being scattered across the pitch.
 - Teach him a habit: on the page of your own player, your coach can teach him one trait over 5 to 14 weeks, and it can fail. Three men at a time, three habits for each man.
@@ -401,3 +680,49 @@
 - Transfers, step 9: income. Tickets, TV money, sponsors and prize money come in, wages, staff and the ground go out, and the Books tab shows every month.
 - The other clubs have head coaches with a name, a face and a character that shapes what they buy and sell.
 - `npm run balance` balances the match by itself, overnight: it plays whole seasons, learns which number does what and reports what it would change. `npm run balance -- until=07:30`, later `-- report` and `-- use`.
+
+## Realistic style matchups
+- The defensive line now follows `lineStep` when the new defensive settings are on; Harrow Bay keeps its old fixed 8 m step.
+- Gegenpressing and high pressing are less extreme: about half as many offsides, fewer goals conceded and better passing under fast tempo. Counter-attacking and low blocks no longer concede about 26 shots a match.
+- Corners and penalties are back near the Premier League averages.
+
+### Balance pass
+- Narrower skill spread and slightly more decision noise make matches between stronger and weaker teams less decisive; draws and upsets return to the target bands.
+- Possession sides are a little less selective in front of goal, so no preset sits above the style-balance ceiling.
+- The referee sends off fewer players for a dangerous tackle (`excess` 1.2 -> 1.35), bringing red cards back to the Premier League average.
+- The effects tool's style round-robin table is now read with the right stride, so every preset row and average reflects all six opponents.
+- The line-step tests check against the tuned step rather than a fixed 8 m.
+
+## Home: the two players warm up (2026-12-28)
+- The players either side of your next match move by the 12 pre-match movements and the idle of "GP Prematch Animations 2026": your next match's home side by the home set, the other by the away set, a few seconds of standing between two. Each visit begins with the next movement.
+
+The two faults seen in the first film are put right, for the Home players only: with his arms overhead the chest of his shirt now stays with his spine (the hoops stay level), and the shadow of his sun is lighter, so a lifted knee is no longer covered in a grey patch.
+
+## Skin: no more scratched thighs (2026-12-28)
+
+The muscle detail no longer raises the skin, only tones it: the raising drew scratches and a stitched-looking edge on the thighs. It was in every view of a man.
+
+## Tactic Finder (2026-12-29)
+- A tool that searches the real match engine for overpowered tactics, shows how strong they are and which settings do it, and saves them as files the game loads. One HTML file that runs in any browser with nothing to install (`Tactic Finder.html`), or `npm run finder`.
+
+## Every player's numbers are kept (2026-12-29)
+- Moneyball, step 1. After every match the save keeps what each man did: passes, chances made, duels, shots, tackles, saves and more, 43 counts, and where on the pitch. Nothing new is on the screens yet. `npm run numbers` shows them.
+- Leagues with 16 clubs in a division start counting at their next match.
+
+## Corners: "Crowd the keeper" is no longer a cheat (2026-12-29)
+- A keeper with men around him stays on his line instead of coming out and missing the ball, and a header in that crowd is a contested one. These corners now lead to about as many goals as the others.
+
+## Numbers on every player's page (2026-12-29)
+- Moneyball, step 2. A new page "Numbers" on every player's card, in Squad and Transfers: six numbers for his position per 90 minutes, with his place among men who do the same work in his division. "Too early" and "First signs" say when not to believe one yet.
+- "All his numbers" opens up to 30 of them, maps of where he has the ball, wins it and shoots, and every match. Last season stays complete, older ones as sums.
+
+
+## Club finances: manager allocations
+
+- The transfer screen and Club → Finances now have an **Allocate** control for the player wage budget, annual staff budget, a separate scouting allocation within it, and an academy project reserve.
+- Transfer offers, stadium projects and wage budget changes respect the protected academy reserve. Academy improvements spend from the reserve.
+- Staff allocation persists across seasons and cannot be lowered below existing staff contract commitments. Scout and analyst pay is restricted to the scouting allocation inside the staff budget.
+- Existing saves default to no academy reserve and keep their current staff budget.
+
+## Tactic Finder: the shape on a pitch (2026-12-30)
+- The results screen and the Library detail now show the tactic on a green pitch, with the men in their places: number in the dot and surname below for a saved team, or position and role for any team. A tab switches between Base, With ball and Without ball. Hover, focus or tap a player for his role in both moments. The old Starting XI and Players lists are gone. The page and the desktop app are packed again.

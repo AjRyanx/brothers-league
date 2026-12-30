@@ -1,10 +1,11 @@
 /** A goal net. Every knot hangs from its neighbours, so a ball that hits it makes a bulge that runs out in ripples. For show only. */
+import { SIZES } from '@bl/art';
 import { GOAL } from '@bl/server/protocol';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
 
 const LINE = 52.5, ACROSS = 24, ROOF = 4, DROP = 10, DEEP = 6, MESH = 0.14, FIXED = 1 / 120;
 /** how hard a knot is pulled to its place and to its neighbours, and how soon it is still */
-const HOME = 60, LINK = 1500, CALM = 3.2, REACH = 0.95, ROUND = 0.15;
+const HOME = 60, LINK = 1500, CALM = 3.2, REACH = 0.95, ROUND = SIZES.ball;
 function knots(): CanvasTexture {
   const c = document.createElement('canvas'), x = c.getContext('2d')!;
   c.width = c.height = 32;
@@ -15,7 +16,7 @@ function knots(): CanvasTexture {
 }
 export class Net {
   readonly mesh: Mesh; readonly frame = new Group();
-  #side: 1 | -1; #n: number; #rest: Float32Array; #off: Float32Array; #v: Float32Array; #out: Float32Array; #held: Uint8Array; #near: number[][]; #left = 0; #awake = 0; #was = new Vector3();
+  #side: 1 | -1; #n: number; #rest: Float32Array; #off: Float32Array; #v: Float32Array; #out: Float32Array; #held: Uint8Array; #near: number[][]; #left = 0; #time = 0; /** how hard a strong wind pushes */ #blow = 0; #awake = 0; #was = new Vector3();
   constructor(side: 1 | -1) {
     this.#side = side;
     const at: number[] = [], uv: number[] = [], out: number[] = [], held: number[] = [], tri: number[] = [], near: number[][] = [], slope = Math.hypot(GOAL.foot - GOAL.top, GOAL.high);
@@ -49,12 +50,13 @@ export class Net {
     this.mesh.frustumCulled = false;
     // the poles that hold it up at the back
     const paint = new MeshLambertMaterial({ color: '#dfe4e8' }), pole = (a: Vector3, b: Vector3) => { const m = new Mesh(new BoxGeometry(0.06, 0.06, a.distanceTo(b)), paint); m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); this.frame.add(m); };
-    for (const w of [-1, 1]) { const z = w * GOAL.half, top = new Vector3(side * (LINE + GOAL.top), GOAL.high, z); pole(new Vector3(side * LINE, GOAL.high, z), top); pole(top, new Vector3(side * (LINE + GOAL.foot), 0, z)); }
+    for (const w of [-1, 1]) { const z = w * (GOAL.half + 0.06), high = GOAL.high + 0.06, top = new Vector3(side * (LINE + GOAL.top), high, z); pole(new Vector3(side * LINE, high, z), top); pole(top, new Vector3(side * (LINE + GOAL.foot), 0, z)); }
   }
   /** `ball` is the middle of the ball as it is drawn */
-  update(dt: number, ball: Vector3): void {
+  update(dt: number, ball: Vector3, wind = 0): void {
     const deep = ball.x * this.#side - LINE, inside = deep > 0 && deep < 4 && Math.abs(ball.z) < GOAL.half + 0.9 && ball.y < GOAL.high + 0.9;
-    if (inside) this.#awake = 3; else if ((this.#awake -= dt) <= 0) { this.#was.copy(ball); return; }
+    this.#time = (this.#time + dt) % 600; this.#blow = wind > 7 ? wind * wind * 0.045 : 0;
+    if (inside || this.#blow) this.#awake = 3; else if ((this.#awake -= dt) <= 0) { this.#was.copy(ball); return; }
     this.#left = Math.min(0.05, this.#left + dt);
     const n = Math.floor(this.#left / FIXED), start = this.#was.clone();
     for (let i = 1; i <= n; i++) { this.#left -= FIXED; this.#step(inside && start.distanceTo(ball) < 6 ? T.copy(start).lerp(ball, i / n) : undefined); }
@@ -66,11 +68,11 @@ export class Net {
   /** how far the net is from its place, in metres */
   get bulge(): number { let m = 0; for (let i = 0; i < this.#off.length; i += 3) m = Math.max(m, Math.hypot(this.#off[i]!, this.#off[i + 1]!, this.#off[i + 2]!)); return m; }
   #step(ball: Vector3 | undefined): void {
-    const o = this.#off, v = this.#v, r = this.#rest, d = this.#out, soft = 1 - CALM * FIXED;
+    const o = this.#off, v = this.#v, r = this.#rest, d = this.#out, soft = 1 - CALM * FIXED, blow = this.#blow, t = this.#time;
     for (let i = 0; i < this.#n; i++) {
       if (this.#held[i]) continue;
       const near = this.#near[i]!, k = i * 3;
-      for (let c = 0; c < 3; c++) { let pull = -HOME * o[k + c]!; for (const j of near) pull += LINK * (o[j * 3 + c]! - o[k + c]!); v[k + c] = (v[k + c]! + pull * FIXED) * soft; }
+      for (let c = 0; c < 3; c++) { let pull = -HOME * o[k + c]! + (blow && c === 0 ? blow * (0.55 + 0.45 * Math.sin(t * 5.3 + r[k + 2]! * 0.9 + r[k + 1]!) + 0.3 * Math.sin(t * 11 - r[k + 2]! * 2.1)) : 0); for (const j of near) pull += LINK * (o[j * 3 + c]! - o[k + c]!); v[k + c] = (v[k + c]! + pull * FIXED) * soft; }
     }
     for (let i = 0; i < this.#n; i++) {
       if (this.#held[i]) continue;

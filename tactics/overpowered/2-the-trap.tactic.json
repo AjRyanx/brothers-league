@@ -1,0 +1,228 @@
+{
+  "format": "brothers-league-tactic",
+  "version": 1,
+  "name": "The Trap",
+  "style": "balanced",
+  "shape": {
+    "base": "5-3-2",
+    "withBall": "31 11 12 14 15 32 34 35 52 54",
+    "withoutBall": "5-3-2"
+  },
+  "players": [
+    {
+      "slot": 0,
+      "withBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": -1
+      }
+    },
+    {
+      "slot": 1,
+      "withBall": {
+        "position": "LM",
+        "role": "inside forward",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "LWB",
+        "role": "press",
+        "duty": 1
+      },
+      "goes": 3,
+      "instructions": [
+        "simple"
+      ]
+    },
+    {
+      "slot": 2,
+      "withBall": {
+        "position": "LB",
+        "role": "inverted full-back",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "hold shape",
+        "duty": 0
+      },
+      "instructions": [
+        "risk"
+      ],
+      "goes": 0
+    },
+    {
+      "slot": 3,
+      "withBall": {
+        "position": "CB",
+        "role": "ball-playing defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "step out",
+        "duty": 0
+      },
+      "instructions": [
+        "short"
+      ]
+    },
+    {
+      "slot": 4,
+      "withBall": {
+        "position": "CB",
+        "role": "ball-playing defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "hold shape",
+        "duty": 0
+      },
+      "instructions": [
+        "behind"
+      ]
+    },
+    {
+      "slot": 5,
+      "withBall": {
+        "position": "RB",
+        "role": "inverted full-back",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "RWB",
+        "role": "press",
+        "duty": -1
+      },
+      "goes": 3
+    },
+    {
+      "slot": 6,
+      "withBall": {
+        "position": "CM",
+        "role": "central midfielder",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "hold shape",
+        "duty": 1
+      }
+    },
+    {
+      "slot": 7,
+      "withBall": {
+        "position": "CM",
+        "role": "ball-winner",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "DM",
+        "role": "screen",
+        "duty": -1
+      },
+      "instructions": [
+        "risk"
+      ]
+    },
+    {
+      "slot": 8,
+      "withBall": {
+        "position": "RM",
+        "role": "inside forward",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "screen",
+        "duty": 0
+      },
+      "instructions": [
+        "inside"
+      ]
+    },
+    {
+      "slot": 9,
+      "withBall": {
+        "position": "ST",
+        "role": "complete forward",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 10,
+      "withBall": {
+        "position": "ST",
+        "role": "complete forward",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "track back",
+        "duty": 0
+      },
+      "instructions": [
+        "inside"
+      ]
+    }
+  ],
+  "instructions": {
+    "ment": 0.5,
+    "width": 0,
+    "tempo": 0,
+    "pass": 2,
+    "press": 1,
+    "line": 2,
+    "compact": 2,
+    "win": "keep",
+    "lose": "press",
+    "keeperBall": "short",
+    "extra": "none",
+    "pressed": "through",
+    "way": "flanks",
+    "switches": 0,
+    "takeOn": 0,
+    "patience": 2,
+    "crossFrom": "early",
+    "crossKind": "low",
+    "crossAim": "any",
+    "longShots": 1,
+    "backsStay": false,
+    "start": "high",
+    "push": "in",
+    "trigger": "slip",
+    "marking": "near",
+    "theirs": "any",
+    "trap": false
+  },
+  "ideas": [
+    {
+      "id": "through ball",
+      "often": true
+    },
+    {
+      "id": "late runners",
+      "often": true
+    }
+  ],
+  "setPieces": {
+    "cor": "short",
+    "wideFree": "near",
+    "directFree": "shoot",
+    "defCorner": "zonal",
+    "hold": 1,
+    "stayUp": 2
+  },
+  "notes": "2.00 points a match in 480 matches against AI managers with equal players, on the match engine of 29 December 2026, midday."
+}

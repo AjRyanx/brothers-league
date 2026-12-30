@@ -1,0 +1,66 @@
+BROTHERS LEAGUE: PLAYING TOGETHER ON THE SAME WI-FI
+
+One computer hosts. The others open the same app and join. No browser, no account.
+Everyone must be on the same Wi-Fi or home network, with the same version installed.
+
+
+INSTALLING (every computer)
+
+Windows 10 or 11
+  1. Double-click "Brothers League Setup.exe".
+  2. If Windows says it protected your PC: "More info", then "Run anyway".
+  3. The game is on the desktop and in the Start menu.
+
+Mac
+  1. Apple menu, About This Mac: "Chip: Apple" or "Processor: Intel".
+     Open the matching "Brothers League for Mac" .dmg and drag the app onto Applications.
+  2. Open it from Applications.
+     The first time macOS refuses, because the app is not from the App Store:
+     open System Settings, Privacy & Security, scroll down, "Open Anyway".
+  3. If the Mac asks whether the app may find devices on your local network: "Allow".
+
+
+THE HOST
+
+  1. Open Brothers League. It starts on the main menu.
+  2. Choose Online. "New league" (or open one you already have) and pick your club.
+  3. The screen shows a CODE (and an address).
+  4. The first time, the computer asks whether to let other computers connect:
+       Windows: tick "Private networks", then "Allow access".
+       Mac: "Allow".
+  5. When your brothers are in and have clubs, press "Start the league".
+
+
+THE OTHERS
+
+  1. Open Brothers League. Choose Online, then "Join a brother's game",
+     and click the host's game.
+     Not in the list? Type the address from the host's screen.
+  2. Type the code.
+  3. Pick a name, a face, a PIN of four numbers and a club.
+     Next evening: pick your name and type your PIN.
+
+The host keeps the app open all evening. Closing it ends the game for everyone.
+The league is saved on the host's computer. To let a brother host instead, use
+"Hand over" in the lobby.
+
+To leave a brother's game: "Leave this game", or Game menu (Alt on Windows), "Main menu".
+Full screen: View menu, or F11 on Windows.
+
+
+IF SOMEBODY CANNOT CONNECT
+
+  - Same Wi-Fi? A "guest" network often stops computers from seeing each other.
+  - Windows host: Settings, Network & internet, your Wi-Fi, set it to "Private network".
+    If you pressed "Cancel" at the firewall question: Start, "Allow an app through
+    Windows Firewall", and tick Private for "Node.js JavaScript Runtime".
+  - Mac host: System Settings, Network, Firewall. Allow incoming connections for node.
+  - Mac joining: System Settings, Privacy & Security, Local Network, turn on Brothers League.
+  - Turn off any VPN on both computers.
+
+
+YOUR LEAGUES
+
+  Windows: %APPDATA%\Brothers League\saves
+  Mac:     ~/Library/Application Support/Brothers League/saves
+Installing a newer version keeps them.

@@ -13,8 +13,11 @@ mkdirSync(pages); writeFileSync(join(pages, 'index.html'), '<script src="/assets
 const sites: { close(): Promise<void> }[] = [];
 after(async () => { for (const s of sites) await s.close().catch(() => undefined); await crew.close(); rmSync(dir, { recursive: true, force: true }); });
 /** `live`: matchdays run on the clock. Without it they are played by result, at once. */
-const open = async (name: string, live = false) => { const game = new Game(join(dir, name), crew), trouble: string[] = [], site = await serve(game, pages, 0, { log: (_, m, d) => { trouble.push(`${m} ${JSON.stringify(d)}`); } }, () => ['127.0.0.1']); site.room.live = live; sites.push(site); return { game, site, trouble, host: await Screen.at(`http://127.0.0.1:${site.port}`) }; };
-const dan = { title: 'Brothers', seed: 'seven', name: 'Dan', g: 'm' as const, face: 1, pin: '1111', club: 10 }, sam = { name: 'Sam', g: 'm' as const, face: 2, pin: '2222', club: 9 };
+const open = async (name: string, live = false) => { const game = new Game(join(dir, name), crew), trouble: string[] = []; game.walk = 0; game.summer = false; const site = await serve(game, pages, 0, { log: (_, m, d) => { trouble.push(`${m} ${JSON.stringify(d)}`); } }, () => ['127.0.0.1']); site.room.live = live; site.room.dressing = false; sites.push(site); return { game, site, trouble, host: await Screen.at(`http://127.0.0.1:${site.port}`) }; };
+// The clubs must be on offer in that world, and the fixtures depend on which three are taken.
+// In the first world Dan plays on Saturday at 12:00, Sam at 17:30 and Leo on Sunday. In the other one Leo plays on Saturday, and Dan and Sam meet on Sunday.
+const APART = { seed: 'seven 18', sam: 6, leo: 13 }, MEET = { seed: 'seven 5', sam: 6, leo: 11 };
+const dan = { title: 'Brothers', seed: APART.seed, name: 'Dan', g: 'm' as const, face: 1, pin: '1111', club: 10 }, sam = { name: 'Sam', g: 'm' as const, face: 2, pin: '2222', club: APART.sam };
 
 test('an evening: host, join with the code, pick clubs, start, leave, come back, stop', async () => {
   const { game, site, host } = await open('evening');
@@ -31,7 +34,7 @@ test('an evening: host, join with the code, pick clubs, start, leave, come back,
   assert.deepEqual([place.stage, place.me], ['signed', 2]);
   await assert.rejects(a.ask('home'), /not started/); await assert.rejects(a.ask('host.start'), /Only the host/); await assert.rejects(a.ask('saves'), /not started/);
   // a club for the one who is not here tonight, and nobody after that
-  await host.ask('host.keep', { name: 'Leo', club: 15 });
+  await host.ask('host.keep', { name: 'Leo', club: APART.leo });
   const c = await Screen.at(at); await c.ask('join.code', { code }); await assert.rejects(c.ask('join.new', { ...sam, name: 'Fay' }), /places are taken/);
   // two want the same club: the draw decides, and the league waits for the other
   await a.ask('lobby.club', { club: 10 });
@@ -40,7 +43,7 @@ test('an evening: host, join with the code, pick clubs, start, leave, come back,
   const drawn = await host.until(() => (host.lobby?.note ? host.lobby : undefined)), out = drawn.people.find((p) => p.club === undefined)!;
   assert.equal(drawn.started, false); assert.match(drawn.note!, /The draw gave it to (Dan|Sam)/);
   await assert.rejects(host.ask('host.start'), /has no club yet/);
-  await (out.name === 'Dan' ? host : a).ask('lobby.club', { club: 9 });
+  await (out.name === 'Dan' ? host : a).ask('lobby.club', { club: APART.sam });
   await host.ask('host.start');
   await a.until(() => a.lobby?.started);
   const mine = (await a.ask('home')).manager; assert.equal(mine.name, 'Sam'); assert.equal((await host.ask('home')).manager.name, 'Dan');
@@ -110,10 +113,10 @@ test('a brother can be taken out before the start, and a league needs two', asyn
 });
 
 /** Three signed in, in a league that has started. A second lasts `ms`. */
-const three = async (name: string, ms: number, live = false, leos = 15) => {
-  const { game, site, host, trouble } = await open(name, live), l = (await host.ask('host.new', dan)).lobby!, at = l.addresses![0]!, a = await Screen.at(at), b = await Screen.at(at);
-  await a.ask('join.code', { code: l.code! }); const { key } = await a.ask('join.new', sam);
-  await b.ask('join.code', { code: l.code! }); await b.ask('join.new', { ...sam, name: 'Leo', club: leos });
+const three = async (name: string, ms: number, live = false, world = APART) => {
+  const { game, site, host, trouble } = await open(name, live), l = (await host.ask('host.new', { ...dan, seed: world.seed })).lobby!, at = l.addresses![0]!, a = await Screen.at(at), b = await Screen.at(at);
+  await a.ask('join.code', { code: l.code! }); const { key } = await a.ask('join.new', { ...sam, club: world.sam });
+  await b.ask('join.code', { code: l.code! }); await b.ask('join.new', { ...sam, name: 'Leo', club: world.leo });
   site.room.second = ms; await host.ask('host.start');
   const round = async () => (await host.ask('home')).round, state = (n: string) => host.lobby!.people.find((p) => p.name === n)!.state, played = (n: number) => host.until(() => host.said.filter((x) => x.type === 'played').length === n);
   return { game, site, host, trouble, a, b, at, key, round, state, played };
@@ -134,6 +137,21 @@ test('the matchday starts when everybody is ready, and the clock runs from the f
   await b.ask('away', { on: true }); await host.until(() => state('Leo') === 'away'); await host.ask('ready', { on: true }); await a.ask('ready', { on: true }); await played(2);
   assert.equal(await round(), 2); assert.equal(state('Leo'), 'away', 'until he says otherwise'); assert.equal((await b.ask('home')).last!.round, 2);
   await b.ask('away', { on: false }); await host.until(() => state('Leo') === 'choosing');
+  await site.close();
+});
+test('a dated holiday keeps the brothers on their shared clock and brings its manager back on the chosen date', async () => {
+  const { site, game, host, a, b, state, played } = await three('dated-holiday', 5);
+  const before = await a.ask('home'), until = before.next!.date;
+  await a.ask('away', { on: true, until, saved: true, early: [] });
+  await host.until(() => state('Sam') === 'away');
+  assert.equal(host.lobby!.people.find((p) => p.name === 'Sam')!.awayUntil, until);
+  assert.equal((await host.ask('home')).date, before.date, 'starting the holiday did not move the shared date');
+  await host.ask('ready', { on: true }); await b.ask('ready', { on: true }); await played(1);
+  await host.until(() => state('Sam') !== 'away');
+  assert.ok((await host.ask('home')).date >= until, 'the shared clock reached his date');
+  const report = await a.ask('back');
+  assert.ok(report); assert.ok(report!.results.length > 0); assert.ok((await a.ask('home')).back);
+  assert.equal(game.holidays().length, 0, 'the date ended the Away period');
   await site.close();
 });
 test('when the time is up, the others play with the team they saved', async () => {
@@ -164,12 +182,12 @@ test('for somebody who is away the assistant picks fit men, and keeps his system
   await site.close();
 });
 test('a live weekend: each brother at his own kick-off, a dropout, the way back, and one report each', async () => {
-  // the match runs forty times as fast. People's seconds stay real. Dan plays on Saturday at 14:00, Sam at 20:00 and Leo on Sunday.
-  const { game, site, host, a, b, at, key, round, trouble } = await three('live', 1000, true, 14); game.second = 25;
+  // the match runs forty times as fast. People's seconds stay real. Dan plays on Saturday at 12:00, Sam at 17:30 and Leo on Sunday.
+  const { game, site, host, a, b, at, key, round, trouble } = await three('live', 1000, true); game.second = 25;
   const now = (s: Screen) => s.said.filter((x) => x.type === 'live').at(-1)?.now, kick = (s: Screen) => s.until(() => s.said.some((x) => x.type === 'kickoff')), over = (s: Screen) => s.until(() => s.said.some((x) => x.type === 'over'));
   for (const s of [host, a, b]) await s.ask('ready', { on: true });
   await kick(host); assert.equal(host.lobby!.playing, true); assert.equal(a.said.some((x) => x.type === 'kickoff'), false);
-  const dan = await host.ask('live'); assert.equal(await round(), 0); assert.equal(`${dan.date} ${dan.time}`, '2026-08-08 14:00');
+  const dan = await host.ask('live'); assert.equal(await round(), 0); assert.equal(`${dan.date} ${dan.time}`, '2026-08-08 12:00');
   await assert.rejects(host.ask('quick'), /Press Ready/); await assert.rejects(a.ask('ready', { on: true }), /being played/);
   // the others carry on with their own work, but there is no match of theirs to look at yet
   await assert.rejects(a.ask('live'), /No match/); const { sheet } = await a.ask('team'); await a.ask('team.save', { sheet: { ...sheet, plan: { ...sheet.plan, press: 2 } } });
@@ -177,7 +195,7 @@ test('a live weekend: each brother at his own kick-off, a dropout, the way back,
   await host.ask('live.timeout'); await host.until(() => now(host)?.phase === 'timeout'); assert.equal(now(host)!.timeouts, 1); await host.ask('live.resume').catch(() => null);
   await host.ask('live.skip'); await over(host);
   // Sam's kick-off in the evening, with the team he changed while Dan played. His browser goes and comes back.
-  await kick(a); const sam = await a.ask('live'); assert.equal(sam.time, '20:00'); await a.until(() => now(a)?.sheet); assert.equal(now(a)!.sheet!.plan.press, 2);
+  await kick(a); const sam = await a.ask('live'); assert.equal(sam.time, '17:30'); await a.until(() => now(a)?.sheet); assert.equal(now(a)!.sheet!.plan.press, 2);
   a.w.close(); const c = await Screen.at(at); await c.ask('hello', { key }); assert.equal((await c.ask('home')).live, true); await c.ask('live'); await c.until(() => now(c)?.shared?.people[0]!.state === 'here'); assert.ok(now(c)!.minute > 0);
   // secrets: what Sam planned is in nobody else's messages
   const mine = JSON.stringify(now(c)!.sheet!.xi); assert.equal(b.heard.some((t) => t.includes(mine)) || host.heard.some((t) => t.includes(mine)), false);
@@ -192,23 +210,23 @@ test('a live weekend: each brother at his own kick-off, a dropout, the way back,
   await site.close();
 });
 test('stopping in the middle of a weekend loses only what was not finished', async () => {
-  // Leo plays on Saturday evening, Dan and Sam meet on Sunday
-  const { game, site, host, b, trouble } = await three('stopped', 1000, true); game.second = 25;
+  // Leo plays on Saturday, Dan and Sam meet on Sunday
+  const { game, site, host, b, trouble } = await three('stopped', 1000, true, MEET); game.second = 25;
   await host.ask('host.go'); await b.until(() => b.said.some((x) => x.type === 'kickoff')); await b.ask('live'); await host.ask('host.stop'); await b.until(() => b.shut);
   const file = (await host.ask('saves')).find((s) => s.online)!.file; await host.ask('host.open', { file }); assert.equal((await host.ask('home')).round, 0); assert.equal((await host.ask('home')).live, false); assert.equal((await host.ask('home')).last, undefined);
   // the others are gone now, so Leo's match is played for him, and Dan's is the first one live
-  await host.ask('host.go'); await host.until(() => host.said.some((x) => x.type === 'kickoff')); const s = await host.ask('live'); assert.equal(s.time, '14:00'); assert.deepEqual(trouble, []);
+  await host.ask('host.go'); await host.until(() => host.said.some((x) => x.type === 'kickoff')); const s = await host.ask('live'); assert.equal(s.time, '16:30'); assert.deepEqual(trouble, []);
   await site.close();
 });
 test('brother against brother: one clock, and nothing secret is ever sent to the other side', async () => {
-  const { game, site, host, a, b, trouble } = await three('duel', 1000, true); game.second = 60;
+  const { game, site, host, a, b, trouble } = await three('duel', 1000, true, MEET); game.second = 60;
   const last = (s: Screen) => s.said.filter((x) => x.type === 'live').at(-1)?.now;
-  // Leo plays on Saturday evening. Dan and Sam meet on Sunday.
+  // Leo plays on Saturday. Dan and Sam meet on Sunday.
   const set = async (s: Screen, press: 0 | 2) => { const { sheet } = await s.ask('team'); await s.ask('team.save', { sheet: { ...sheet, plan: { ...sheet.plan, press } } }); }; await set(host, 2); await set(a, 0);
   await host.ask('host.go'); await b.until(() => b.said.some((x) => x.type === 'kickoff')); const o = await b.ask('live'); await assert.rejects(host.ask('live'), /No match/);
   await b.until(() => last(b)); await b.ask('live.skip'); await b.until(() => b.said.some((q) => q.type === 'over'));
   await a.until(() => a.said.some((x) => x.type === 'kickoff')); const [h, g] = await Promise.all([host, a].map((s) => s.ask('live')));
-  assert.equal(h!.home, g!.home); assert.notEqual(h!.side, g!.side); assert.notEqual(o.home, h!.home); assert.equal(h!.time, '14:00');
+  assert.equal(h!.home, g!.home); assert.notEqual(h!.side, g!.side); assert.notEqual(o.home, h!.home); assert.equal(h!.time, '16:30');
   for (const s of [host, a]) await s.until(() => last(s)); assert.equal(last(host)!.sheet!.plan.press, 2); assert.equal(last(a)!.sheet!.plan.press, 0);
   // the result from Saturday is in before they kick off
   assert.ok(last(host)!.others.some((x) => x.over));

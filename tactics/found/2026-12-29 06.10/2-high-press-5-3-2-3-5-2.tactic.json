@@ -1,0 +1,221 @@
+{
+  "format": "brothers-league-tactic",
+  "version": 1,
+  "name": "High press 5-3-2 > 3-5-2",
+  "style": "high press",
+  "shape": {
+    "base": "5-3-2",
+    "withBall": "21 12 13 34 25 32 23 14 52 54",
+    "withoutBall": "5-3-2"
+  },
+  "players": [
+    {
+      "slot": 0,
+      "withBall": {
+        "position": "GK",
+        "role": "goalkeeper",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "GK",
+        "role": "sweeper keeper",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 1,
+      "withBall": {
+        "position": "LWB",
+        "role": "full-back",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "LWB",
+        "role": "tuck in",
+        "duty": 1
+      },
+      "goes": 1,
+      "instructions": [
+        "feet"
+      ]
+    },
+    {
+      "slot": 2,
+      "withBall": {
+        "position": "CB",
+        "role": "ball-playing defender",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "hold shape",
+        "duty": 0
+      },
+      "goes": 0
+    },
+    {
+      "slot": 3,
+      "withBall": {
+        "position": "CB",
+        "role": "central defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 4,
+      "withBall": {
+        "position": "CM",
+        "role": "central midfielder",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CB",
+        "role": "hold shape",
+        "duty": 0
+      },
+      "goes": 3
+    },
+    {
+      "slot": 5,
+      "withBall": {
+        "position": "RWB",
+        "role": "full-back",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "RWB",
+        "role": "press",
+        "duty": 0
+      },
+      "instructions": [
+        "feet"
+      ],
+      "goes": 3
+    },
+    {
+      "slot": 6,
+      "withBall": {
+        "position": "CM",
+        "role": "central midfielder",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "hold shape",
+        "duty": 0
+      }
+    },
+    {
+      "slot": 7,
+      "withBall": {
+        "position": "DM",
+        "role": "central midfielder",
+        "duty": 0
+      },
+      "withoutBall": {
+        "position": "DM",
+        "role": "screen",
+        "duty": 0
+      },
+      "goes": 3
+    },
+    {
+      "slot": 8,
+      "withBall": {
+        "position": "CB",
+        "role": "central defender",
+        "duty": -1
+      },
+      "withoutBall": {
+        "position": "CM",
+        "role": "hold shape",
+        "duty": 0
+      },
+      "instructions": [
+        "shoot less"
+      ]
+    },
+    {
+      "slot": 9,
+      "withBall": {
+        "position": "ST",
+        "role": "poacher",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "track back",
+        "duty": -1
+      }
+    },
+    {
+      "slot": 10,
+      "withBall": {
+        "position": "ST",
+        "role": "poacher",
+        "duty": 1
+      },
+      "withoutBall": {
+        "position": "ST",
+        "role": "track back",
+        "duty": -1
+      },
+      "instructions": [
+        "shoot more"
+      ]
+    }
+  ],
+  "instructions": {
+    "ment": -1,
+    "width": 0,
+    "tempo": 0,
+    "pass": 2,
+    "press": 2,
+    "line": 1,
+    "compact": 2,
+    "win": "counter",
+    "lose": "press",
+    "keeperBall": "mixed",
+    "extra": "none",
+    "pressed": "through",
+    "way": "any",
+    "switches": 0,
+    "takeOn": 0,
+    "patience": 0,
+    "crossFrom": "any",
+    "crossKind": "low",
+    "crossAim": "far",
+    "longShots": 1,
+    "backsStay": false,
+    "start": "mid",
+    "push": "in",
+    "trigger": "always",
+    "marking": "near",
+    "theirs": "any",
+    "trap": false
+  },
+  "ideas": [
+    {
+      "id": "late runners",
+      "often": true
+    },
+    {
+      "id": "through ball",
+      "often": true
+    }
+  ],
+  "setPieces": {
+    "cor": "far",
+    "wideFree": "far",
+    "directFree": "shoot",
+    "defCorner": "mixed",
+    "hold": 3,
+    "stayUp": 1
+  },
+  "notes": "Tactic finder: Overpowered, 2.07 points a match in 354 matches against equal players."
+}

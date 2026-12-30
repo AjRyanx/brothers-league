@@ -12,6 +12,7 @@ type Pane = 'new' | 'load' | 'online';
 const saved = (iso: string) => { const d = new Date(iso), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 864e5), at = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return days === 0 ? `Saved today at ${at}` : days === 1 ? `Saved yesterday at ${at}` : `Saved ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`; };
 
 const BUSY = 'You are hosting a league. Stop hosting first, under Online.';
+type Desktop = { quit(): Promise<unknown> };
 
 export function Menu() {
   const app = useApp(), hosting = !!app.place?.lobby, [every, setSaves] = useState<SaveInfo[]>(), saves = every?.filter((s) => !s.online), [pane, setPane] = useState<Pane | undefined>(hosting ? 'online' : undefined), [trying, setTrying] = useState<Scene>(), list = useRef<HTMLDivElement>(null);
@@ -43,6 +44,7 @@ export function Menu() {
         <button aria-current={pane === 'new' || (!last && !pane) || undefined} disabled={hosting} title={hosting ? BUSY : undefined} onClick={() => show('new')}>New game</button>
         <button aria-current={pane === 'load' || undefined} disabled={!saves.length || hosting} title={hosting ? BUSY : undefined} onClick={() => show('load')}>Load game</button>
         <button aria-current={pane === 'online' || undefined} onClick={() => show('online')}>Online</button>
+        {(window as unknown as { desktop?: Desktop }).desktop && <button onClick={() => void (window as unknown as { desktop: Desktop }).desktop.quit()}>Quit game</button>}
       </nav>
     </div>
     {pane && <section className="sheet">

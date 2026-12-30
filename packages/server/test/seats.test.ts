@@ -8,19 +8,20 @@ import { after, test } from 'node:test';
 import { Crew, Game, migrate, Refused } from '../src/index.ts';
 import { MIGRATIONS } from '../src/migrations.ts';
 import type { Home } from '../src/protocol.ts';
+import { withoutGiants } from './playout.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'bl-seats-')), crew = new Crew(4);
-const make = (name: string) => new Game(join(dir, name), crew);
+const make = (name: string) => { const g = new Game(join(dir, name), crew); g.walk = 0; g.summer = false; return g; };
 after(async () => { await crew.close(); rmSync(dir, { recursive: true, force: true }); });
 const start = { name: 'Test league', manager: 'Dan', seed: 'seven', club: 10, g: 'm' as const, face: 1 };
-const sent = (x: unknown) => JSON.parse(JSON.stringify(x));
+const sent = (x: unknown) => JSON.parse(JSON.stringify(x), (k, v) => (k === 'key' && /^[0-9a-f]{16}\/\d+$/.test(v) ? undefined : v)); // every league has a number of its own, and a copy gets a new one
 const refuses = (p: Promise<unknown>, why: RegExp) => assert.rejects(p, (e) => e instanceof Refused && why.test(e.message));
 const brothers = [{ name: 'Dan', club: 10, g: 'm' as const, face: 1 }, { name: 'Sam', club: 9, g: 'm' as const, face: 2 }, { name: 'Leo', club: 11, g: 'm' as const, face: 3 }];
 test('three managers share a league, and each keeps his own team, inbox and reports', async () => {
   const g = make('three'), heard: [string, number | undefined][] = [];
   g.create('Brothers', 'seven', brothers);
   g.tell = (n, to) => { heard.push([n.type, to]); };
-  assert.deepEqual(await Promise.all([1, 2, 3].map(async (who) => { const h = await g.run('home', undefined, who); return [h.manager.name, h.manager.club, h.inbox.length]; })), [['Dan', 10, 2], ['Sam', 9, 2], ['Leo', 11, 2]]);
+  assert.deepEqual(await Promise.all([1, 2, 3].map(async (who) => { const h = await g.run('home', undefined, who); return [h.manager.name, h.manager.club, h.inbox.length]; })), [['Dan', 10, 3], ['Sam', 9, 3], ['Leo', 11, 3]]);
   // Sam changes his team: only he sees it, and only he is told
   const { sheet } = await g.run('team', undefined, 2), dan = sent(await g.run('team', undefined, 1)), other = { ...sheet, plan: { ...sheet.plan, press: 2 as const, ment: -0.5 } };
   await g.run('team.save', { sheet: other }, 2); await g.run('preset.save', { name: 'Secret', sheet: other }, 2);
@@ -68,9 +69,9 @@ test('only the host runs the league, and a seat nobody has gets nothing', async 
 });
 test('a save from before there were seats opens with its reports, inbox and team', async () => {
   const g = make('old');
-  await g.run('new', start); for (let i = 0; i < 3; i++) await g.run('quick', undefined);
-  // a file from before the hour of the day was kept starts the day in the morning
-  const morning = (h: Home) => ({ ...h, clock: 0, kickoff: false }), all = async () => sent([morning(await g.run('home', undefined)), await g.run('team', undefined), await g.run('report', { round: 1 }), await g.run('report', { round: 3 })]), was = await all(), { file } = (await g.run('saves', undefined))[0]!;
+  await g.run('new', start); await g.run('scouts', { stops: false }); for (let i = 0; i < 3; i++) await g.run('quick', undefined);
+  // a file from before the hour of the day was kept starts the day in the morning, and its messages have no date
+  const morning = (h: Home) => ({ ...h, clock: 0, kickoff: false, inbox: h.inbox.filter((m) => m.subject !== 'Your budgets').map((m) => ({ ...m, date: undefined })) }), all = async () => sent([morning(await g.run('home', undefined)), await g.run('team', undefined), await g.run('report', { round: 1 }), await g.run('report', { round: 3 })]), was = await all(), { file } = (await g.run('saves', undefined))[0]!;
   await g.run('close', undefined);
   // the same rows in a file as version 2 wrote it: reports beside the fixtures
   const path = join(dir, 'old', file), now = new DatabaseSync(path), old = join(dir, 'old', 'before.sqlite'), db = new DatabaseSync(old);
@@ -78,9 +79,11 @@ test('a save from before there were seats opens with its reports, inbox and team
   db.exec('PRAGMA foreign_keys = OFF'); db.exec(`ATTACH '${path}' AS n`);
   for (const { name } of db.prepare("SELECT name FROM main.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]) { const cols = (db.prepare(`SELECT name FROM pragma_table_info('${name}', 'main')`).all() as { name: string }[]).map((c) => c.name).join(', '); db.exec(`INSERT INTO main.${name} (${cols}) SELECT ${cols} FROM n.${name}`); }
   for (const r of now.prepare('SELECT * FROM reports').all() as { round: number; report_json: string }[]) db.prepare('UPDATE main.fixtures SET report_json = ? WHERE round = ? AND season_id = 1 AND 10 IN (home_id, away_id)').run(r.report_json, r.round);
-  now.close(); db.exec('DETACH n'); db.close();
+  now.close(); db.exec('DETACH n'); withoutGiants(db); db.close();
   assert.equal((await g.run('open', { file: 'before.sqlite' })).last!.round, 3);
   assert.deepEqual(await all(), was);
+  // it had no money yet, so the owner writes about it now
+  assert.equal((await g.run('home', undefined)).inbox[0]!.subject, 'Your budgets');
   assert.equal((await g.run('quick', undefined)).round, 4);
 });
 test('brothers have kick-offs of their own, and other scores follow the clock at the ground', async () => {

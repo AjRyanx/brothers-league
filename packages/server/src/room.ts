@@ -1,6 +1,6 @@
 /** Who may come in, and whose screen is whose. Every message passes here before it reaches the game. Plan: Multiplayer (v1). */
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
-import { makeLook } from '@bl/art';
+import { makeLook, type Wear, wearOf } from '@bl/art';
 import { type Game, HOST, Refused } from './game.ts';
 import { WAIT, Waiting } from './waiting.ts';
 import type { Asked, ClubView, Command, LobbyView, Newcomer, Place, RoomCommands } from './protocol.ts';
@@ -11,7 +11,7 @@ export interface Link { local: boolean; from: string; seat?: number; /** he has 
 export interface Doors { open(): Promise<string[]>; shut(): Promise<void> }
 export const ROOM = { most: 3, /** wrong codes or PINs in a row, and how long to wait after them */ tries: 5, wait: 60_000, /** so many clubs to choose from, out of Division 1 without its best and worst four */ clubs: 6, edge: 4 };
 
-interface Draft { title: string; seed: string; people: { id: number; name: string; g: 'm' | 'f'; face: number; pin?: string; club?: number }[]; keys: Map<string, number>; note?: string }
+interface Draft { title: string; seed: string; people: { id: number; name: string; g: 'm' | 'f'; face: number; wear?: Wear; pin?: string; club?: number }[]; keys: Map<string, number>; note?: string }
 type Args<K extends keyof RoomCommands> = RoomCommands[K][0];
 const no = (message: string): never => { throw new Refused(message); };
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', newCode = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]!).join('');
@@ -21,6 +21,8 @@ const matches = (pin: string, kept: string): boolean => { const a = Buffer.from(
 const pinOf = (v: unknown): string => (/^\d{4}$/.test(String(v ?? '')) ? String(v) : no('A PIN is four numbers'));
 const nameOf = (v: unknown): string => String(v ?? '').trim().slice(0, 30) || no('Give a name');
 
+/** What somebody is doing while teams are handed in. That everybody was ready before says nothing now. */
+const standing = (id: number, w: Waiting, d: { in: Set<number> }, now: number) => (w.absent(id, now) ? 'away' : d.in.has(id) ? 'ready' : w.present(id) ? 'choosing' : 'lost');
 export class Room {
   readonly game: Game; readonly doors: Doors; readonly links = new Set<Link>();
   /** the page the screens should be running, to notice an old one */
@@ -30,9 +32,11 @@ export class Room {
   trouble: (e: unknown) => void = () => {};
   /** how long a second lasts: shorter in tests */
   second = 1000;
+  /** before a match is watched, whoever plays in it hands in his team. Off in tests that are about something else. */
+  dressing = true;
   /** matchdays are watched. Without this they are played by result. */
   live = true;
-  #open: { code: string; addresses: string[]; draft?: Draft; /** once the league has started */ wait?: Waiting; playing?: boolean; said?: string; /** matchdays that were played before this evening */ from: number } | undefined;
+  #open: { code: string; addresses: string[]; draft?: Draft; /** once the league has started */ wait?: Waiting; playing?: boolean; dress?: { ids: number[]; in: Set<number>; /** the teams go in then, as they are saved */ until?: number; done: () => void }; said?: string; /** the season and the matchdays that were played before this evening */ from: { year: number; round: number } } | undefined;
   #alarm: ReturnType<typeof setTimeout> | undefined;
   #busy = false;
   #wrong = new Map<string, { n: number; until: number }>();
@@ -57,7 +61,7 @@ export class Room {
     }
     if (link.seat === undefined) no('Sign in first');
     if (!link.local && (!this.#open || this.#open.draft)) no('The league has not started yet');
-    if (this.#open && (cmd === 'kickoff' || cmd === 'quick')) no('Press Ready. The matchday starts when everybody is.');
+    if (this.#open && (cmd === 'kickoff' || cmd === 'quick' || cmd === 'sim')) no('Press Ready. The matchday starts when everybody is.');
     // his own computer cannot swap the league from under his brothers
     if (this.#open && ['new', 'open', 'close'].includes(cmd)) no('You are hosting a league. Stop hosting first, under Online.');
     if (cmd === 'open' && (await this.game.run('saves', undefined)).some((s) => s.online && !s.handed && s.file === (args as { file: string }).file)) no('That league is played together. Open it under Online.');
@@ -126,7 +130,7 @@ export class Room {
         lots.push(`${want.map((p) => p.name).join(' and ')} wanted ${views.find((c) => c.id === club)!.name}. The draw gave it to ${wins.name}. ${others.map((p) => p.name).join(' and ')} must pick again.`);
       }
       if (lots.length) { d.note = lots.join(' '); this.#tell(); return null; }
-      this.game.create(d.title, d.seed, d.people.map((p) => ({ name: p.name, club: p.club!, g: p.g, face: p.face, pin: p.pin })), true);
+      this.game.create(d.title, d.seed, d.people.map((p) => ({ name: p.name, club: p.club!, g: p.g, face: p.face, wear: p.wear, pin: p.pin })), true);
       // the league numbers its seats without gaps
       const seat = new Map(d.people.map((p, i) => [p.id, HOST + i]));
       for (const [key, id] of d.keys) this.game.remember(key, seat.get(id)!);
@@ -136,12 +140,12 @@ export class Room {
       this.#meet();
       this.#changed(); return null;
     },
-    'host.more': () => { const w = this.#before(); if (!w.more(WAIT.more)) no('The clock is not running'); this.#say(`${this.#name(this.game.host)} added a minute`); return null; },
+    'host.more': () => { const d = this.#open?.dress; if (d) { if (d.until === undefined) no('The clock is not running'); d.until! += WAIT.more; this.#say(`${this.#name(this.game.host)} added a minute`); return null; } const w = this.#before(); if (!w.more(WAIT.more)) no('The clock is not running'); this.#say(`${this.#name(this.game.host)} added a minute`); return null; },
     'host.timer': ({ seconds }) => { const w = this.#before(); if (!(WAIT.choices as readonly number[]).includes(seconds)) no('That is not one of the choices'); w.limit(seconds, this.#time()); this.game.setTimer(seconds); this.#say(seconds ? `${this.#name(this.game.host)} set the time to get ready to ${seconds < 120 ? `${seconds} seconds` : `${seconds / 60} minutes`}` : `${this.#name(this.game.host)} turned the clock off`); return null; },
-    'host.go': async () => { this.#before(); const day = this.#play(`${this.#name(this.game.host)} started the matchday`); if (!this.live) await day; return null; },
-    ready: ({ on }, link) => { const w = this.#before(); w.ready(link.seat ?? no('Sign in first'), !!on, this.#time()); this.#changed(); return null; },
+    'host.go': async () => { const d = this.#open?.dress; if (d) { d.done(); return null; } this.#before(); const day = this.#play(`${this.#name(this.game.host)} started the matchday`); if (!this.live) await day; return null; },
+    ready: ({ on }, link) => { const d = this.#open?.dress; if (d) { const id = link.seat ?? no('Sign in first'); if (!d.ids.includes(id)) no('The matchday is being played'); this.#open!.wait!.away(id, false, this.#time()); if (on) d.in.add(id); else d.in.delete(id); this.#changed(); return null; } const w = this.#before(); w.ready(link.seat ?? no('Sign in first'), !!on, this.#time()); this.#changed(); return null; },
     // also during a match: then the assistant takes over at once
-    away: ({ on }, link) => { const w = this.#open?.wait ?? no('The league has not started yet'), id = link.seat ?? no('Sign in first'); w.away(id, !!on, this.#time()); this.#say(`${this.#name(id)} is ${on ? 'away. The assistant takes over' : 'back'}`); return null; },
+    away: ({ on, until, saved, rules, early }, link) => { const w = this.#open?.wait ?? no('The league has not started yet'), id = link.seat ?? no('Sign in first'); if (on && until) this.game.startHoliday(id, until, !!saved, rules, early ?? []); else if (!on) this.game.finishHoliday(id); w.away(id, !!on, this.#time()); this.#say(`${this.#name(id)} is ${on ? until ? `away until ${until}. The assistant takes over` : 'away. The assistant takes over' : 'back'}`); return null; },
     'join.code': ({ code }, link) => { this.#guarded(link, () => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '') === this.#open!.code, 'That is not the code on the host’s screen'); link.passed = true; return this.#place(link); },
     'join.new': (a, link) => {
       if (!link.passed) no('Give the join code first');
@@ -163,16 +167,17 @@ export class Room {
     },
     'lobby.club': ({ club }, link) => { const d = this.#draft(), me = d.people.find((p) => p.id === link.seat) ?? no('Sign in first'); me.club = this.#fair(d.seed, club); if (!d.people.some((p) => p.club === undefined)) d.note = undefined; this.#tell(); return null; },
     'lobby.clubs': (_, link) => { if (!link.passed) no('Give the join code first'); const d = this.#draft(); return this.#views(d.seed); },
-    'lobby.face': ({ g, face }, link) => { if (!link.passed) no('Give the join code first'); return this.#look(this.#draft().seed, g, face); },
+    'lobby.face': ({ g, face, wear }, link) => { if (!link.passed) no('Give the join code first'); return this.#look(this.#draft().seed, g, face, wearOf(wear)); },
   };
 
   /** A file from a brother, from the host's own computer */
   accept(bytes: Uint8Array): string { if (this.#open) no('You are hosting a league. Stop hosting first.'); try { return this.game.accept(bytes); } finally { this.#seats(); } }
   /** The end of the evening. Everybody sees what it brought before the door shuts. */
   async #stop(): Promise<void> {
-    const o = this.#open!, league = o.draft ? undefined : this.game.league(), recap = league && (league.round > o.from || league.handed) ? this.game.recap(o.from) : undefined;
+    const o = this.#open!, league = o.draft ? undefined : this.game.league(), recap = league && (league.year > o.from.year || league.round > o.from.round || league.handed) ? this.game.recap(o.from.round, o.from.year) : undefined;
     clearTimeout(this.#alarm);
     await this.game.run('close', undefined);
+    o.dress?.done();
     this.#open = undefined;
     this.#seats();
     if (recap) for (const l of this.links) if (l.seat !== undefined) l.send(JSON.stringify({ type: 'recap', recap }));
@@ -182,9 +187,9 @@ export class Room {
   #time(): number { return performance.now() / this.second; }
   #name(id: number): string { return this.game.league()?.seats.find((s) => s.id === id)?.name ?? ''; }
   /** From here on the league waits for people before each matchday */
-  #meet(): void { const league = this.game.league()!; this.#open!.wait = new Waiting(league.seats.map((s) => s.id), league.timer); }
+  #meet(): void { const league = this.game.league()!; this.#open!.wait = new Waiting(league.seats.map((s) => s.id), league.timer); for (const h of this.game.holidays()) this.#open!.wait.away(h.id, true, this.#time()); }
   /** The time between matches, when everybody may still change his mind */
-  #before(): Waiting { const o = this.#open; if (!o?.wait) return no('The league has not started yet'); if (o.playing) no('The matchday is being played'); if (this.game.league()!.over) no('The season is over'); return o.wait; }
+  #before(): Waiting { const o = this.#open; if (!o?.wait) return no('The league has not started yet'); if (o.playing) no('The matchday is being played'); return o.wait; }
   #say(what: string): void { if (this.#open) this.#open.said = what; this.#changed(); }
   /** Somebody came, went, or pressed something: is it time to play, and when to look again? */
   #changed(but?: Link): void {
@@ -193,7 +198,19 @@ export class Room {
     if (o && w) {
       const now = this.#time(), here = new Set([...this.links].map((l) => l.seat));
       for (const s of this.game.league()?.seats ?? []) w.here(s.id, here.has(s.id), now);
-      if (!o.playing && !this.game.league()?.over) {
+      for (const holiday of this.game.holidays()) {
+        const reason = this.game.holidayReason(holiday.id);
+        if (reason) { this.game.finishHoliday(holiday.id); w.away(holiday.id, false, now); o.said = `${this.#name(holiday.id)} is back from holiday`; }
+        else w.away(holiday.id, true, now);
+      }
+      const d = o.dress;
+      if (d) {
+        // whoever has left is not waited for: his saved team plays
+        if (d.ids.every((id) => d.in.has(id) || w.absent(id, now)) || (d.until !== undefined && now >= d.until)) { d.done(); return; }
+        const next = [w.lostUntil(now), d.until].filter((x) => x !== undefined);
+        if (next.length) this.#alarm = setTimeout(() => this.#changed(), Math.max(1, (Math.min(...next) - now) * this.second + 1));
+      }
+      if (!o.playing) {
         if (w.due(now)) { void this.#play(); return; }
         const next = w.next(now);
         if (next !== undefined) this.#alarm = setTimeout(() => this.#changed(), Math.max(1, (next - now) * this.second + 1));
@@ -201,14 +218,24 @@ export class Room {
     }
     this.#tell(but);
   }
+  /** Time stands at a kick-off until the teams of these are in, or the time to get ready is up */
+  #dress(ids: number[]): Promise<void> {
+    const o = this.#open;
+    if (!o) return Promise.resolve();
+    o.said = undefined;
+    return new Promise((ok) => {
+      o.dress = { ids, in: new Set(), ...(o.wait!.timer && { until: this.#time() + o.wait!.timer }), done: () => { if (!o.dress) return; o.dress = undefined; o.said = undefined; clearTimeout(this.#alarm); if (this.#open === o) this.#tell(); ok(); } };
+      this.#changed();
+    });
+  }
   async #play(said?: string): Promise<void> {
     const o = this.#open!, w = o.wait!, now = this.#time(), away = new Set(this.game.league()!.seats.map((s) => s.id).filter((id) => w.of(id, now) === 'away'));
     clearTimeout(this.#alarm);
     o.playing = true; o.said = said;
     this.#tell();
     const presence = { here: (id: number) => w.present(id), absent: (id: number) => w.absent(id, this.#time()) };
-    try { await (this.live ? this.game.together(away, presence) : this.game.matchday(away)); o.said = undefined; } catch (e) { o.said = e instanceof Refused ? e.message : 'The matchday could not be played'; if (!(e instanceof Refused)) this.trouble(e); }
-    finally { o.playing = false; w.again(); /* nobody needs to hear of a league that is being closed */ if (this.#open === o && this.game.league()) this.#changed(); }
+    try { await (this.live ? this.game.together(away, presence, this.dressing ? (ids) => this.#dress(ids) : undefined) : this.game.matchday(away)); o.said = undefined; } catch (e) { o.said = e instanceof Refused ? e.message : 'The matchday could not be played'; if (!(e instanceof Refused)) this.trouble(e); }
+    finally { this.game.recordAwayProgress(); o.playing = false; w.again(); if (this.game.tonight && w.timer) w.round(this.#time()); /* nobody needs to hear of a league that is being closed */ if (this.#open === o && this.game.league()) this.#changed(); }
   }
 
   /** Tells everybody inside what has changed */
@@ -219,9 +246,9 @@ export class Room {
   #view(to: Link): LobbyView | undefined {
     const o = this.#open;
     if (!o) return undefined;
-    const d = o.draft, league = this.game.league(), here = new Set([...this.links].map((l) => l.seat)), people = d ? d.people.map((p) => ({ ...p, look: this.#look(d.seed, p.g, p.face) })) : league?.seats ?? [];
+    const d = o.draft, league = this.game.league(), here = new Set([...this.links].map((l) => l.seat)), people = d ? d.people.map((p) => ({ ...p, look: this.#look(d.seed, p.g, p.face, p.wear) })) : league?.seats ?? [];
     const w = o.wait, now = this.#time();
-    return { host: d ? HOST : this.game.host, league: d || !league ? undefined : { id: league.id, copy: league.copy }, title: d?.title ?? league?.name ?? '', started: !d, note: d?.note, playing: !!o.playing, left: w?.until === undefined || o.playing ? undefined : Math.max(0, Math.round(w.until - now)), timer: w?.timer ?? WAIT.timer, said: o.said, people: people.map((p) => ({ state: w ? w.of(p.id, now) : here.has(p.id) ? ('choosing' as const) : ('away' as const), id: p.id, name: p.name, look: p.look, g: p.g, club: p.club, here: here.has(p.id), kept: !p.pin, clash: p.club !== undefined && people.some((q) => q !== p && q.club === p.club) })), ...(to.local ? { code: o.code, addresses: o.addresses } : {}) };
+    return { host: d ? HOST : this.game.host, league: d || !league ? undefined : { id: league.id, copy: league.copy }, title: d?.title ?? league?.name ?? '', started: !d, note: d?.note, playing: !!o.playing && !o.dress, ...(o.dress && { dressing: { ids: o.dress.ids, in: [...o.dress.in] } }), left: o.dress ? (o.dress.until === undefined ? undefined : Math.max(0, Math.round(o.dress.until - now))) : w?.until === undefined || o.playing ? undefined : Math.max(0, Math.round(w.until - now)), timer: w?.timer ?? WAIT.timer, said: o.said, people: people.map((p) => { const until = league ? this.game.holidayUntil(p.id) : undefined; return { state: w ? (o.dress ? standing(p.id, w, o.dress, now) : w.of(p.id, now)) : here.has(p.id) ? ('choosing' as const) : ('away' as const), id: p.id, name: p.name, look: p.look, g: p.g, club: p.club, ...(until && { awayUntil: until }), here: here.has(p.id), kept: !p.pin, clash: p.club !== undefined && people.some((q) => q !== p && q.club === p.club) }; }), ...(to.local ? { code: o.code, addresses: o.addresses } : {}) };
   }
   async #start(draft?: Draft, file?: string): Promise<void> {
     if (file) await this.game.run('open', { file }); else await this.game.run('close', undefined);
@@ -230,15 +257,15 @@ export class Room {
     let addresses: string[];
     try { addresses = await this.doors.open(); } catch (e) { if (file) await this.game.run('close', undefined); throw e; }
     this.#wrong.clear();
-    this.#open = { code: newCode(), addresses, draft, from: this.game.league()?.round ?? 0 };
+    this.#open = { code: newCode(), addresses, draft, from: { year: this.game.league()?.year ?? 0, round: this.game.league()?.round ?? 0 } };
     if (!draft) this.#meet();
     this.#changed();
   }
   #draft(): Draft { return this.#open?.draft ?? no('The league has started already'); }
   #nextId(d: Draft): number { return Math.max(...d.people.map((p) => p.id)) + 1; }
   #free(d: Draft, name: string): void { if (d.people.some((p) => p.name.toLowerCase() === name.toLowerCase())) no('Somebody has that name already'); }
-  #newcomer(a: Newcomer, seed: string) { return { name: nameOf(a.name), g: a.g === 'f' ? ('f' as const) : ('m' as const), face: Math.abs(Math.trunc(a.face)) || 0, pin: scramble(pinOf(a.pin)), club: this.#fair(seed, a.club) }; }
-  #look(seed: string, g: 'm' | 'f', face: number) { const k = g === 'f' ? 'f' : 'm'; return makeLook(`manager/${seed}/${k}/${Math.abs(Math.trunc(face)) || 0}`, 'ENG', 40, k); }
+  #newcomer(a: Newcomer, seed: string) { return { name: nameOf(a.name), g: a.g === 'f' ? ('f' as const) : ('m' as const), face: Math.abs(Math.trunc(a.face)) || 0, wear: wearOf(a.wear), pin: scramble(pinOf(a.pin)), club: this.#fair(seed, a.club) }; }
+  #look(seed: string, g: 'm' | 'f', face: number, wear?: Wear) { const k = g === 'f' ? 'f' : 'm'; return { ...makeLook(`manager/${seed}/${k}/${Math.abs(Math.trunc(face)) || 0}`, 'ENG', 40, k), ...(wear && { wear }) }; }
   /** The mid-table clubs that are closest to each other in strength, so that no brother starts ahead */
   #views(seed: string): ClubView[] {
     if (this.#clubs?.seed === seed) return this.#clubs.views;

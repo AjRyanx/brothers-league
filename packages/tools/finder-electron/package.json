@@ -1,0 +1,35 @@
+{
+  "name": "brothers-league-tactic-finder",
+  "productName": "Tactic Finder",
+  "version": "1.1.0",
+  "description": "Desktop Electron app for the Brothers League Tactic Finder with team mode and persistent tactic database",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:page": "node ../src/finder.ts page",
+    "build:mac": "electron-builder --mac dir",
+    "build:dist": "electron-builder",
+    "build:icon": "node build-icon.mjs"
+  },
+  "build": {
+    "appId": "com.brothersleague.tacticfinder",
+    "productName": "Tactic Finder",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "Tactic Finder.html",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.icns"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  }
+}

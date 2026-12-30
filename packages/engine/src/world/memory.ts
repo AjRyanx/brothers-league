@@ -58,9 +58,9 @@ export function nearestSlots(form: Formation, formIn: Formation = form): number[
 /* ---- the five conditions ---- */
 /** What is normal, measured over whole seasons, so that 0.5 means ordinary. Per 90 minutes where it counts something. */
 export const USUAL = {
-  touches: { GK: 11, CB: 48, RB: 53, LB: 53, RWB: 56, LWB: 56, DM: 48, CM: 78, RM: 80, LM: 80, AM: 73, RW: 64, LW: 64, ST: 60 } as Record<Position, number>,
-  space: { GK: 0, CB: 0, RB: 0.11, LB: 0.11, RWB: 0.1, LWB: 0.1, DM: 0, CM: 0.07, RM: 0.33, LM: 0.33, AM: 0.1, RW: 0.31, LW: 0.31, ST: 1.18 } as Record<Position, number>,
-  rating: { GK: 6.58, CB: 6.39, RB: 6.61, LB: 6.61, RWB: 6.64, LWB: 6.64, DM: 6.58, CM: 6.87, RM: 6.72, LM: 6.72, AM: 6.85, RW: 6.75, LW: 6.75, ST: 7.13 } as Record<Position, number>,
+  touches: { GK: 18, CB: 38, RB: 45, LB: 45, RWB: 48, LWB: 48, DM: 44, CM: 85, RM: 74, LM: 74, AM: 76, RW: 64, LW: 64, ST: 63 } as Record<Position, number>,
+  space: { GK: 0, CB: 0, RB: 0, LB: 0, RWB: 0, LWB: 0, DM: 0, CM: 0, RM: 0.21, LM: 0.21, AM: 0, RW: 0.38, LW: 0.38, ST: 0.49 } as Record<Position, number>,
+  rating: { GK: 6.71, CB: 6.33, RB: 6.63, LB: 6.63, RWB: 6.69, LWB: 6.69, DM: 6.54, CM: 6.87, RM: 6.7, LM: 6.7, AM: 6.83, RW: 6.73, LW: 6.73, ST: 7.04 } as Record<Position, number>,
   /** average duty, -1 defend to 1 attack */
   duty: { GK: 0, CB: -1, RB: 0.1, LB: 0.1, RWB: -0.3, LWB: -0.3, DM: -1, CM: 0.1, RM: 0, LM: 0, AM: 0, RW: 0, LW: 0, ST: 0.6 } as Record<Position, number>,
   /** rating points for each point of strength over the opponent */
@@ -129,7 +129,8 @@ export function watch(m: Match, t: Side): Seen[] {
   for (const e of m.rec) {
     if (e.team !== t) continue;
     if (e.who !== undefined && (e.action === 'pass' || e.action === 'cross' || e.action === 'shot' || e.action === 'dribble')) { const c = count.get(e.who); if (c) c.touches++; }
-    if (e.action === 'pass' && e.factors?.through && e.second !== undefined) { const c = count.get(e.second); if (c) c.space++; }
+    // one that is cut out has the opponent who did it in `second`
+    if (e.action === 'pass' && e.factors?.through && e.outcome === 'complete' && e.second !== undefined) { const c = count.get(e.second); if (c) c.space++; }
   }
   return people.map((a) => ({ id: a.q.id!, minutes: Math.max(0, (off.get(a.num) ?? end) - a.came), rating: a.rt, ...count.get(a.num)! }));
 }

@@ -1,5 +1,5 @@
 /** Real sizes, and how a diving keeper's body moves. The server uses it to put the ball in his hands, the screen to draw him. */
-export const SIZES = { /** a man's height in metres */ man: 1.88, /** the ball is a touch bigger than life, 15 cm across the middle instead of 11, so that it can be followed */ ball: 0.15 };
+export const SIZES = { /** a man's height in metres */ man: 1.88, /** from the middle of the ball to its outside: 22 cm across, as in life */ ball: 0.11 };
 /** how high the middle of the ball is drawn when the ball is `z` metres off the grass */
 export const ballHeight = (z: number): number => SIZES.ball + z * 0.95;
 /** hips to gloves at full stretch, in metres */

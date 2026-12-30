@@ -15,9 +15,9 @@ export function explain(season: Season, p: Player, s: Scores): Reason[] {
     // nothing has happened yet, so nothing may be claimed
     if (!m.seen && c === 'role' && need !== 'freedom') return good ? 'the job suits his strengths' : 'the job he is given does not suit his strengths';
     if (!m.seen && (c === 'confidence' || need === 'the ball' || need === 'space' || need === 'backing')) return 'he has not played yet this season';
-    if (need === 'freedom') return good ? 'his duties let him go forward' : 'his duties keep him tied down';
+    if (need === 'freedom') return good ? 'his job lets him go forward' : 'his job keeps him tied down';
     if (c === 'role') return good ? `a settled job: ${m.jobs.at(-1)?.split('/')[1] ?? 'the same role'}${jobs > 1 ? ` in ${m.jobs.filter((j) => j === m.jobs.at(-1)).length} of his last ${m.jobs.length} starts` : ' every week'}` : jobs > 1 ? `${jobs} different jobs in his last ${m.jobs.length} starts` : 'the job he is given does not suit his strengths';
-    if (need === 'the ball') return m.ball >= 1 === good ? `${pct(m.ball)} ${good ? 'more' : 'less'} of the ball than usual for his position` : good ? 'plenty of the ball over the season' : 'too little of the ball over the season';
+    if (need === 'the ball') return m.ball >= 1 === good && pct(m.ball) !== '0%' ? `${pct(m.ball)} ${good ? 'more' : 'less'} of the ball than usual for his position` : good ? 'plenty of the ball over the season' : 'too little of the ball over the season';
     if (need === 'space') return good ? 'teammates play him into space often' : 'he is rarely played into space';
     if (c === 'style') return good ? `the club's style (${boss.system.preset}) suits his strengths` : `the club's style (${boss.system.preset}) asks for things he is not strong at`;
     if (need === 'backing') return good ? 'his manager keeps picking him after poor matches' : m.trust < 0.45 ? 'he was left out after poor matches' : 'he does not feel his manager’s backing yet';

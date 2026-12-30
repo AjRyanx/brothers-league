@@ -7,3 +7,4 @@ export * from './room.ts';
 export * from './waiting.ts';
 export * from './day.ts';
 export * from './handover.ts';
+export * from './celebration.ts';

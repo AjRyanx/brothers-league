@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysAfter, forecast, ODDS, seasonOf, type Sky, WARMTH, weatherOn } from '../src/index.ts';
+import { daysAfter, forecast, ODDS, seasonOf, type Sky, underfoot, WARMTH, weatherOn } from '../src/index.ts';
 
 const year = daysAfter('2026-07-31', 365 * 4);
 test('every day has the weather Harrow Bay would give it, and always the same', () => {
@@ -26,4 +26,27 @@ test('the forecast is right for the next three days and now and then wrong after
     assert.deepEqual(forecast('seven', today, '2030-01-01'), weatherOn('seven', today), 'the past is what it was');
   }
   assert.ok(wrong > 5 && wrong < 80, `${wrong} of 200 forecasts a week ahead were wrong`);
+});
+test('the ground remembers the days before', () => {
+  let muddy = 0, white = 0;
+  const wet = (d: string) => ['rain', 'storm'].includes(weatherOn('seven', d).sky);
+  year.forEach((d, i) => {
+    const u = underfoot('seven', d), w = weatherOn('seven', d);
+    assert.deepEqual(u, underfoot('seven', d)); for (const v of Object.values(u)) assert.ok(v >= 0 && v <= 1);
+    if (wet(d)) assert.ok(u.wet >= 0.75);
+    if (w.sky === 'snow') assert.ok(u.lying >= 0.8, 'fresh snow lies'); else if (w.deg > 8) assert.ok(u.lying < 0.2, 'and melts when it gets warm');
+    if (i > 14 && year.slice(i - 13, i + 1).every((x) => !wet(x) && weatherOn('seven', x).sky !== 'snow')) assert.ok(u.mud < 0.05, 'two dry weeks leave no mud');
+    if (i > 5 && year.slice(i - 3, i + 1).every(wet)) assert.ok(u.mud > 0.5, 'four wet days do');
+    if (u.mud > 0.3) muddy++; if (u.lying > 0.1) white++;
+  });
+  const s = (n: number) => n / 4; assert.ok(s(muddy) > 5 && s(muddy) < 120, `${s(muddy)} muddy days a year`); assert.ok(s(white) > 20 && s(white) < 110, `${s(white)} days with snow on the roofs`);
+});
+
+test('however far ahead, the forecast stays close to the day and believable', () => {
+  const year = daysAfter('2026-06-30', 365);
+  for (const today of ['2026-07-01', '2026-12-31']) for (const d of daysAfter(today, 365).concat(year)) {
+    const said = forecast('seven', d, today).deg;
+    assert.ok(Math.abs(said - weatherOn('seven', d).deg) <= 3, `${d} seen from ${today}: ${said}°`);
+    assert.ok(said >= -10 && said <= 36, `${d} seen from ${today}: ${said}°`);
+  }
 });

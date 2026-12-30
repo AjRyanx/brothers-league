@@ -1,5 +1,6 @@
 /** The weather of every day, from the league's seed. Harrow Bay's odds and temperatures. Plan: Calendar and Weather (v1), section 5. */
 import { createRng } from '@bl/shared';
+import type { MatchElements } from '../match/types.ts';
 
 export type Sky = 'sun' | 'cloud' | 'rain' | 'storm' | 'snow' | 'fog';
 /** `deg`: degrees at midday. `wind`: metres a second. */
@@ -28,13 +29,28 @@ export function weatherOn(seed: string, date: string): Weather {
   return { sky, deg: sky === 'snow' ? Math.min(deg, 0) - 1 : sky === 'rain' || sky === 'storm' ? Math.max(deg, 3) : deg, wind };
 }
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-/** What the forecast said on `today` about `date`. Today and before: what it was. More than three days ahead it is wrong now and then. */
+/** What the forecast said on `today` about `date`. Today and before: what it was. More than three days ahead it is wrong now and then, the degrees never by more than three. */
 export function forecast(seed: string, date: string, today: string): Weather {
   const real = weatherOn(seed, date), ahead = days(today, date);
   if (ahead <= 3) return real;
   const rng = createRng(`forecast/${seed}/${date}/${today}`), wrong = rng.next() < (ahead - 3) * 0.08;
-  return { sky: wrong ? draw(ODDS[seasonOf(month(date))], rng.next()) : real.sky, deg: real.deg + Math.round((rng.next() - 0.5) * (ahead - 2)), wind: real.wind };
+  return { sky: wrong ? draw(ODDS[seasonOf(month(date))], rng.next()) : real.sky, deg: real.deg + Math.round((rng.next() - 0.5) * Math.min(ahead - 2, 6)), wind: real.wind };
 }
 /** The next `n` dates after `date` */
 export const daysAfter = (date: string, n: number): string[] => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${date}T00:00:00Z`) + (i + 1) * 864e5).toISOString().slice(0, 10));
 export { days as daysBetween };
+/** What the days before have made of the ground, 0 to 1. `wet`: water on the grass. `mud`: it takes several wet days. `lying`: snow on roofs and fields, also after it has stopped. */
+export interface Underfoot { wet: number; mud: number; lying: number }
+export function underfoot(seed: string, date: string, /** a forecast, for a day that has not come */ of: (date: string) => Weather = (d) => weatherOn(seed, d)): Underfoot {
+  let wet = 0, mud = 0, lying = 0;
+  for (let i = -12; i <= 0; i++) {
+    const { sky, deg } = of(new Date(Date.parse(`${date}T00:00:00Z`) + i * 864e5).toISOString().slice(0, 10)), rain = sky === 'rain' ? 0.75 : sky === 'storm' ? 1 : 0;
+    wet = Math.max(rain, sky === 'fog' || sky === 'snow' ? 0.3 : 0, wet * (sky === 'sun' ? 0.15 : 0.4));
+    mud = Math.min(1, mud * (sky === 'sun' && deg > 14 ? 0.6 : 0.78) + rain * 0.38 + (sky === 'snow' ? 0.1 : 0));
+    lying = sky === 'snow' ? Math.min(1, lying + 0.8) : lying * (rain ? 0.2 : deg <= 0 ? 0.85 : deg <= 4 ? 0.5 : 0.1);
+  }
+  // one wet day makes no mud
+  return { wet, mud: Math.max(0, Math.min(1, (mud - 0.4) / 0.6)), lying };
+}
+/** The weather a match is played in: the day, the ground, and where the wind blows */
+export const matchWeather = (seed: string, date: string, of?: (date: string) => Weather): MatchElements => ({ ...(of ?? ((d) => weatherOn(seed, d)))(date), ...underfoot(seed, date, of), blows: Math.round(createRng(`wind/${seed}/${date}`).next() * 628) / 100 });

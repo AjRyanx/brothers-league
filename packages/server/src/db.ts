@@ -1,3 +1,5 @@
+import { existsSync, mkdirSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { LATEST, MIGRATIONS } from './migrations.ts';
 
@@ -32,6 +34,9 @@ export function openSave(file: string): Db {
     db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
     const check = db.prepare('PRAGMA quick_check').get() as { quick_check: string };
     if (check.quick_check !== 'ok') throw new Error(`This save file is damaged: ${check.quick_check}`);
+    // a save from an older version is copied before it is changed
+    const was = schemaVersion(db);
+    if (was > 0 && was < LATEST && file.endsWith('.sqlite')) { const dir = join(dirname(file), 'backups'), copy = join(dir, `${basename(file, '.sqlite')}.before-v${LATEST}.sqlite`); mkdirSync(dir, { recursive: true }); if (!existsSync(copy)) backupSave(db, copy); }
     migrate(db);
     return db;
   } catch (error) { db.close(); throw error; }
