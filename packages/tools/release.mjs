@@ -9,15 +9,18 @@ const out = join(root, '..', 'installers');
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 const repository = process.env.BL_UPDATE_REPOSITORY || 'AjRyanx/brothers-league';
 if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) throw new Error('Set BL_UPDATE_REPOSITORY=owner/repo to the public GitHub repository first.');
-const files = [
-  `Brothers-League-game-v${version}.zip`,
-].map((name) => join(out, name));
-for (const file of files) if (!existsSync(file)) throw new Error(`Missing ${file}. Run: npm run installers`);
+const files = [`Brothers-League-game-v${version}.zip`];
+if (process.env.BL_PUBLISH_INSTALLERS === '1') files.push(
+  'Brothers League for Mac (Apple chip).dmg',
+  'Brothers League for Mac (Intel).dmg',
+  'Brothers League Setup.exe',
+  'How to play.txt',
+);
+const paths = files.map((name) => join(out, name));
+for (const file of paths) if (!existsSync(file)) throw new Error(`Missing ${file}. Run: npm run installers`);
 const tag = `v${version}`;
 const existing = spawnSync('gh', ['release', 'view', tag, '--repo', repository], { cwd: root, stdio: 'ignore' });
-if (existing.status === 0) {
-  execFileSync('gh', ['release', 'upload', tag, ...files, '--repo', repository, '--clobber'], { cwd: root, stdio: 'inherit' });
-  execFileSync('gh', ['release', 'edit', tag, '--repo', repository, '--draft=false'], { cwd: root, stdio: 'inherit' });
-} else {
-  execFileSync('gh', ['release', 'create', tag, ...files, '--repo', repository, '--title', `Brothers League ${version}`, '--generate-notes'], { cwd: root, stdio: 'inherit' });
-}
+if (existing.status !== 0) execFileSync('gh', ['release', 'create', tag, '--repo', repository, '--title', `Brothers League ${version}`, '--generate-notes', '--draft'], { cwd: root, stdio: 'inherit' });
+// Upload assets one at a time. An interrupted transfer leaves the draft available for a safe retry.
+for (const file of paths) execFileSync('gh', ['release', 'upload', tag, file, '--repo', repository, '--clobber'], { cwd: root, stdio: 'inherit' });
+execFileSync('gh', ['release', 'edit', tag, '--repo', repository, '--draft=false'], { cwd: root, stdio: 'inherit' });

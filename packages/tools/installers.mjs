@@ -9,12 +9,15 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), up = join(root, '..'), out = join(up, 'installers'), cache = join(out, 'cache'), work = join(out, 'work');
 const name = 'Brothers League', version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+const pinnedNode = readFileSync(join(root, '.node-version'), 'utf8').trim();
+if (process.versions.node !== pinnedNode) throw new Error(`Use Node ${pinnedNode}; this process is Node ${process.versions.node}.`);
 const updateRepository = process.env.BL_UPDATE_REPOSITORY || 'AjRyanx/brothers-league';
 const songs = process.env.BL_INCLUDE_LOCAL_MUSIC === '1' ? join(up, 'music') : undefined;
 const run = (cmd, args, more) => execFileSync(cmd, args, { stdio: 'inherit', ...more });
 const real = (f) => !f.endsWith('.DS_Store');
 
-const ELECTRON = '45.8.2', electron = (p) => join(cache, `electron-v${ELECTRON}-${p}.zip`);
+const ELECTRON = JSON.parse(readFileSync(join(root, 'packages', 'tools', 'installer-versions.json'), 'utf8')).electron;
+const electron = (p) => join(cache, `electron-v${ELECTRON}-${p}.zip`);
 const nodes = ['arm64', 'x64'].map((chip) => ({ chip, tar: join(cache, `node-v${process.versions.node}-darwin-${chip}.tar.gz`) }));
 for (const f of [...nodes.map((n) => n.tar), ...['darwin-arm64', 'darwin-x64', 'win32-x64'].map(electron)]) if (!existsSync(f)) throw new Error(`Missing ${f}`);
 

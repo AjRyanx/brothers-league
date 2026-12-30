@@ -1,0 +1,65 @@
+name: Build and publish Brothers League updates
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish_installers:
+        description: Also attach Mac and Windows installers for a desktop-shell update
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - name: Check out the tagged source
+        uses: actions/checkout@v5
+
+      - name: Set up the pinned Node.js version
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Verify tag matches package version
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const expected = `v${JSON.parse(readFileSync("package.json", "utf8")).version}`;
+            if (process.env.GITHUB_REF_NAME !== expected) {
+              console.error(`Expected tag ${expected}, got ${process.env.GITHUB_REF_NAME}`);
+              process.exit(1);
+            }
+          '
+
+      - name: Install build prerequisites
+        run: brew install makensis
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Download and verify installer runtimes
+        run: npm run prepare:installers
+
+      - name: Build platform installers and update bundle
+        run: npm run installers
+        env:
+          BL_UPDATE_REPOSITORY: ${{ github.repository }}
+
+      - name: Publish release
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BL_UPDATE_REPOSITORY: ${{ github.repository }}
+          BL_PUBLISH_INSTALLERS: ${{ inputs.publish_installers && '1' || '0' }}

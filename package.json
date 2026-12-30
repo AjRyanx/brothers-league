@@ -27,6 +27,7 @@
     "picture": "node packages/tools/src/picture.ts",
     "windows": "node packages/tools/windows.mjs",
     "installers": "node packages/tools/installers.mjs",
+    "prepare:installers": "node packages/tools/prepare-installers.mjs",
     "release": "node packages/tools/release.mjs",
     "report": "node packages/tools/src/season-report.ts",
     "years": "node packages/tools/src/years.ts",

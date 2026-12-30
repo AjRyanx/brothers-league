@@ -4,37 +4,53 @@ The desktop app checks the latest GitHub Release when it opens. When a newer gam
 
 ## One-time setup
 
-1. Create a **public** GitHub repository for Brothers League. Releases must be visible without signing in so installed copies can check them.
-2. On the build Mac, install and sign in to GitHub CLI (`gh auth login`). Install the existing installer prerequisites described at the top of `packages/tools/installers.mjs` and make sure its Node and Electron cache files are present.
-3. Build installers:
+1. Use the **public** `AjRyanx/brothers-league` repository. Installed copies need to read its releases without signing in.
+2. Enable GitHub Actions. The workflow requests `contents: write` through its repository-scoped `GITHUB_TOKEN` to publish release assets.
+3. For a local/manual build, use Node `26.14.0`, install the macOS prerequisites listed at the top of `packages/tools/installers.mjs`, then prepare the verified runtime caches:
 
    ```sh
-   npm run installers
+   npm ci
+   npm run prepare:installers
    ```
 
-   This creates Mac disk images, the Windows setup program, and `installers/Brothers-League-game-v<VERSION>.zip`. The installer shell embeds `AjRyanx/brothers-league` for update checks. Set `BL_UPDATE_REPOSITORY=owner/repo` only if you move releases elsewhere.
-4. Publish the in-app update bundle:
+   CI does these steps on a `macos-14` runner. It pins Node with `.node-version`, fetches Node and Electron from their official distribution URLs, and verifies SHA-256 checksums before building.
+
+## Automated game update
+
+1. Make the game changes and bump the root `package.json` version, for example `0.1.0` to `0.1.1`.
+2. Commit and push the source changes to `main`.
+3. Create and push a tag with the exact same version:
 
    ```sh
-   npm run release
+   git tag v0.1.1
+   git push origin v0.1.1
    ```
 
-   The release command uploads the game update bundle to GitHub. Share the Mac disk image or Windows setup program separately for first installs.
+4. The `Build and publish Brothers League updates` workflow runs automatically. It verifies the tag, builds the installers and update bundle, then publishes the versioned game bundle to GitHub Releases.
+5. Check the workflow run and the new release in GitHub. Players on the update-enabled app get the prompt on launch, or can choose **Game → Check for updates**.
 
-## Each game update
+Routine releases upload the game bundle, not platform installers. To publish new Mac and Windows installers for a desktop-shell, Electron, Node runtime, or native-permission change, open the workflow's **Run workflow** form at the matching `v<VERSION>` tag and enable `publish_installers`.
 
-1. Make the code changes and bump the root `package.json` version. Use a higher version such as `0.1.1`.
-2. Run `npm run installers` on the build Mac.
-3. Run `npm run release`.
-4. Open the built app. It should offer the release update; choose **Update now** and confirm the game returns to its main menu.
+## Manual fallback
 
-Game code and content can ship through this update path. Changes to the Electron shell, its native permissions, or its bundled Electron/Node runtimes require distributing a new installer. Existing installs will still receive later game bundle updates after the new shell has been installed. The release command uploads only the game update bundle; it does not retry the large platform installers.
+On a Mac with the pinned Node version and installer prerequisites, build and publish directly:
 
-The app keeps menu music in the user's app data under `music/`. Public installers do not include the build machine's local music folder; users can put their own audio files in that folder and the app will keep them across game updates.
+```sh
+npm ci
+npm run prepare:installers
+npm run installers
+npm run release
+```
+
+GitHub CLI must be authenticated for manual publishing. Add `BL_PUBLISH_INSTALLERS=1` before `npm run release` only when attaching platform installers for a desktop-shell change.
+
+Game code and content can ship through this update path. Changes to the Electron shell, its native permissions, or its bundled Electron/Node runtimes require distributing a new installer. Existing installs will still receive later game bundle updates after the new shell has been installed.
+
+The app keeps menu music in the user's app data under `music/`. Public installers do not include the build machine's local music folder; players can put their own audio files there and keep them across game updates.
 
 ## Notes
 
 - The app updater needs a public GitHub repository and a published release asset named exactly `Brothers-League-game-v<VERSION>.zip`.
-- `npm run release` requires GitHub CLI authentication with permission to publish releases in that repository.
+- `npm run release` requires GitHub CLI authentication for manual publishing. GitHub Actions uses its short-lived `GITHUB_TOKEN` instead.
 - Releases are tagged `v<VERSION>` and must use increasing versions. GitHub's latest published release is what installed apps check.
-- Current installer builds use `AjRyanx/brothers-league` by default. Use `BL_UPDATE_REPOSITORY=owner/repo` to override it.
+- Installer builds use `AjRyanx/brothers-league` by default. Use `BL_UPDATE_REPOSITORY=owner/repo` only if the update repository changes.
