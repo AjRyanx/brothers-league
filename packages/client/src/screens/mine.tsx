@@ -52,10 +52,10 @@ function Eleven({ name, form, xi, men, captain, club, own = true }: { name: stri
   return <figure className="pitch9"><figcaption>{name}</figcaption><div className="turf9">{xi.map((id, i) => { const p = men.get(id); return p && <button key={id} className="plain man9" style={onPitch(spots[i - 1])} title={p.name} onClick={() => go(own ? { at: 'squad', player: id } : { at: 'squad', club: club.id, player: id })}><Face who={p} size={32} clothes={i ? club.kits.home : club.kits.keeper} /><span>{short(p.name)}{i === captain && <i title="Captain">C</i>}</span>{p.apps > 0 && <b>{p.rating.toFixed(2)}</b>}</button>; })}</div></figure>;
 }
 
-export function Mine({ tab, club: clubId }: { tab?: 'stadium' | 'money' | 'sponsors' | 'academy'; club?: number }) {
+export function Mine({ tab, club: clubId, financeView }: { tab?: 'stadium' | 'money' | 'sponsors' | 'academy'; club?: number; financeView?: 'now' | 'books' | 'deals' }) {
   const { home } = useApp();
   if (clubId !== undefined && clubId !== home!.manager.club) return <OtherClub clubId={clubId} />;
-  return <OwnClub tab={tab} />;
+  return <OwnClub tab={tab} financeView={financeView} />;
 }
 
 function OtherClub({ clubId }: { clubId: number }) {
@@ -128,12 +128,13 @@ function OtherClub({ clubId }: { clubId: number }) {
   </div>;
 }
 
-function OwnClub({ tab }: { tab?: 'stadium' | 'money' | 'sponsors' | 'academy' }) {
-  const [at, setAt] = useState<'club' | 'stadium' | 'academy' | 'money'>(tab === 'academy' || tab === 'stadium' ? tab : tab ? 'money' : 'club'), [money, setMoney] = useState<MoneyView>(), [view, setView] = useState<'now' | 'books' | 'deals'>(tab === 'sponsors' ? 'deals' : 'now');
+function OwnClub({ tab, financeView }: { tab?: 'stadium' | 'money' | 'sponsors' | 'academy'; financeView?: 'now' | 'books' | 'deals' }) {
+  const finance = financeView !== undefined;
+  const [at, setAt] = useState<'club' | 'stadium' | 'academy' | 'money'>(finance || tab === 'money' || tab === 'sponsors' ? 'money' : tab === 'academy' || tab === 'stadium' ? tab : 'club'), [money, setMoney] = useState<MoneyView>(), [view, setView] = useState<'now' | 'books' | 'deals'>(financeView ?? (tab === 'sponsors' ? 'deals' : 'now'));
   const { home } = useApp(), club = clubOf(home!.manager.club), [d, setD] = useState<WorksView>(), [roster, setRoster] = useState<PlayerRow[]>([]), [fixtures, setFixtures] = useState<FixtureView[]>([]), [ask, setAsk] = useState<What>(), [busy, setBusy] = useState(false), [drawing, setDrawing] = useState(false), [past, setPast] = useState<PastSeason[]>([]), [team, setTeam] = useState<TeamView>(), [signed, setSigned] = useState<RecordView['signings']>([]), [side, setSide] = useState<'table' | 'signings' | 'honours' | 'academy'>('table');
   useEffect(() => { let on = true; Promise.all([call('works'), call('history'), call('squad', { club: club.id }), call('fixtures', { club: club.id }), call('team', {}), call('record'), call('money')]).then(([w, h, people, games, t, r, m]) => { if (on) { setD(w); setPast(h); setRoster(people); setFixtures(games); setTeam(t); setSigned(r.signings); setMoney(m); } }).catch(fail); return () => { on = false; }; }, [home, club.id]);
-  useEffect(() => { stay({ at: 'mine', ...(at !== 'club' && { tab: at }) }); if (at !== 'money') return; let on = true; call('money').then((r) => { if (on) setMoney(r); }).catch(fail); return () => { on = false; }; }, [at, home]);
-  const pick = <Pick label="What to see" value={at} options={[['club', 'Your club'], ['stadium', 'Stadium'], ['academy', 'Academy'], ['money', 'Finances']]} onChange={setAt} />;
+  useEffect(() => { if (finance) stay({ at: 'finances', tab: view }); else stay({ at: 'mine', ...(at !== 'club' && { tab: at }) }); if (at !== 'money') return; let on = true; call('money').then((r) => { if (on) setMoney(r); }).catch(fail); return () => { on = false; }; }, [at, home, finance, view]);
+  const pick = <Pick label="What to see" value={at} options={[['club', 'Your club'], ['stadium', 'Stadium'], ['academy', 'Academy']]} onChange={setAt} />;
   const off = busy || !!home!.handed, on = (what: string) => d?.now.find((n) => n.what === what);
   const build = async (what: What) => { setBusy(true); try { setD(await call('build', { what })); setAsk(undefined); await refresh(); } catch (e) { fail(e); } finally { setBusy(false); } };
   const order = (what: What, cost: number, closed: string | undefined, name: string) => (on(what) ? <span className="soft small">Ready on {longDay(on(what)!.ends)}</span> : closed ? <span className="soft small">{closed}</span> : ask === what ? <span className="row"><button className="go" autoFocus disabled={off} onClick={() => void build(what)}>Pay {cash(cost)}</button><button className="bt" disabled={busy} onClick={() => setAsk(undefined)}>Not now</button></span> : <button className="bt" disabled={off} aria-label={`${name} for ${cash(cost)}`} onClick={() => setAsk(what)}>Build for {cash(cost)}</button>);
@@ -143,7 +144,7 @@ function OwnClub({ tab }: { tab?: 'stadium' | 'money' | 'sponsors' | 'academy' }
   if (at === 'stadium') return d ? <Stadium d={d} club={club} date={home!.date} off={off} busy={busy} onBuild={build} pick={pick} /> : <div className="g"><div className="full">{pick}</div></div>;
   if (at === 'academy') return <Academy side={pick} />;
   if (at === 'money') return <div className="g">
-    <Card><div className="row sp head"><div className="row">{pick}<Pick label="Which view" value={view} options={[['now', 'Now'], ['books', 'Books'], ['deals', 'Deals']]} onChange={setView} /></div>{money && <Purse m={money} handed={!!home!.handed} onSaved={setMoney} />}</div>{money && (view === 'now' ? <Now money={money} /> : view === 'books' ? <Books /> : <Sponsors />)}</Card>
+    <Card><div className="row sp head"><div className="row">{!finance && pick}<Pick label="Which view" value={view} options={[['now', 'Now'], ['books', 'Books'], ['deals', 'Deals']]} onChange={setView} /></div>{money && <Purse m={money} handed={!!home!.handed} onSaved={setMoney} />}</div>{money && (view === 'now' ? <Now money={money} /> : view === 'books' ? <Books /> : <Sponsors />)}</Card>
   </div>;
   const line = home!.table.find((x) => x.club === club.id), table = [...home!.table].sort((x, y) => x.place - y.place), played9 = roster.filter((p) => p.apps), bestRated = played9.toSorted((x, y) => y.rating - x.rating || y.apps - x.apps)[0], scorer = played9.toSorted((x, y) => y.goals - x.goals || y.rating - x.rating)[0], creator = played9.toSorted((x, y) => y.assists - x.assists || y.rating - x.rating)[0];
   const men = new Map(roster.map((p) => [p.id, p])), next = fixtures.filter((f) => !f.score).slice(0, 3), diff = line ? line.scored - line.conceded : 0;
@@ -157,8 +158,8 @@ function OwnClub({ tab }: { tab?: 'stadium' | 'money' | 'sponsors' | 'academy' }
         <div className="club-hero-top9"><Badge club={club} size={54} /><div><span className="club-eyebrow9">Division {club.division}</span><h2>{club.name}</h2><span className="club-hero-sub9">{line ? `${ord(line.place)} place · ${line.points} points` : 'Season underway'}</span></div>{!!line?.form.length && <span className="form9" aria-label={`Last results: ${line.form.join(' ')}`}>{line.form.slice(-5).map((r, i) => <i key={i} data-res={r}>{r}</i>)}</span>}</div>
         <div className="club-record9"><div><b>{line?.played ?? 0}</b><span>Played</span></div><div><b>{line?.won ?? 0}–{line?.drawn ?? 0}–{line?.lost ?? 0}</b><span>W · D · L</span></div><div><b>{line?.scored ?? 0}–{line?.conceded ?? 0}</b><span>Goals</span></div><div><b>{diff > 0 ? `+${diff}` : diff}</b><span>Difference</span></div></div>
         <div className="club-record9">
-          <button className="plain" onClick={() => setAt('money')}><b>{money ? cash(money.money) : '—'}</b><span>Transfers</span></button>
-          <button className="plain" onClick={() => setAt('money')}><b>{money ? cash(money.bill) : '—'}</b><span>Wages a month</span></button>
+          <button className="plain" onClick={() => go({ at: 'finances', tab: 'now' })}><b>{money ? cash(money.money) : '—'}</b><span>Transfers</span></button>
+          <button className="plain" onClick={() => go({ at: 'finances', tab: 'now' })}><b>{money ? cash(money.bill) : '—'}</b><span>Wages a month</span></button>
           <button className="plain" onClick={() => setAt('stadium')}><b>{d ? seats(d.capacity) : '—'}</b><span>Seats</span></button>
           <button className="plain" onClick={() => setSide('academy')}>{a ? <b><Size v={a.level} of={a.top} /></b> : <b>—</b>}<span>Academy</span></button>
         </div>
