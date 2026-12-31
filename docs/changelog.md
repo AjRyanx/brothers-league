@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- Fixed update popups not appearing when GitHub's hourly check limit for the home network ran out or when a release was still uploading.
+- The app now checks for updates every 30 minutes as well as on startup, and still checks on demand under Game → Check for updates….
+- Clicking Update now starts downloading straight away and shows progress in the Dock or taskbar.
+- Installing a newer Mac or Windows installer over an older copy now updates the game files properly.
+
 ## 0.1.1
 
 - Added dedicated Scouting and Finances destinations, with clearer access to scout, analyst, and academy scouting information.
