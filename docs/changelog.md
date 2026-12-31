@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Added dedicated Scouting and Finances destinations, with clearer access to scout, analyst, and academy scouting information.
+- Kept your five-player Watch list separate from the scout’s own tracking, and added a persistent shortlist in Transfers.
+- Improved transfer, loan, contract, and finance decisions, with clearer brief assessments and follow-up alerts.
+
 ## Unreleased
 
 - Added `userWatched` field to `Settings` interface in `packages/server/src/store.ts` — tracks user's 5 personal watch slots independently from scout follows

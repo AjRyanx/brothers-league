@@ -74,7 +74,8 @@ async function checkForUpdate(showCurrent = false) {
       if (showCurrent) await dialog.showMessageBox(win, { type: 'info', title: 'Updates', message: 'You’re up to date.', detail: `Installed version: ${installed}` });
       return;
     }
-    const answer = await dialog.showMessageBox(win, { type: 'info', title: 'Update available', message: `Brothers League ${version} is ready.`, detail: 'Download and install the game update now? Your saved leagues are kept.', buttons: ['Update now', 'Later'], defaultId: 0, cancelId: 1 });
+    const notes = String(release.body ?? '').trim().slice(0, 1400) || 'Bug fixes and improvements.';
+    const answer = await dialog.showMessageBox(win, { type: 'info', title: 'Update available', message: `Brothers League ${version} is ready.`, detail: `What’s new:\n${notes}\n\nDownload and install now? Your saved leagues are kept.`, buttons: ['Update now', 'Later'], defaultId: 0, cancelId: 1 });
     if (answer.response === 0) await installUpdate(asset, version);
   } catch (error) {
     if (showCurrent) await dialog.showMessageBox(win, { type: 'warning', title: 'Could not check for updates', message: 'The update service could not be reached.', detail: String(error?.message ?? error) });
