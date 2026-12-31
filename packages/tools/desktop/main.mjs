@@ -8,6 +8,7 @@ import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkLatestRelease, newer } from './update-check.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url)), START = pathToFileURL(join(here, 'start.html')).href;
 const res = process.resourcesPath, game = join(res, 'game'), node = join(res, 'node', process.platform === 'win32' ? 'node.exe' : 'node');
@@ -25,8 +26,11 @@ const answers = async (port) => { try { await fetch(`http://localhost:${port}/`,
 async function start() {
   if (server) return server.url;
   // The runtime lives in user data so updates work when the app is installed in Applications or Program Files.
+  // Copy the bundle in when nothing runs yet, when the version stamp is missing, or when a newer installer
+  // replaces an older copy. A newer in-app update is never overwritten by an older installer bundle.
   mkdirSync(runtime, { recursive: true });
-  if (!existsSync(join(liveGame, 'packages', 'server', 'src', 'main.ts'))) {
+  let stamped; try { stamped = JSON.parse(readFileSync(installedVersionFile, 'utf8'))?.version; } catch { /* missing or unreadable stamp */ }
+  if (!existsSync(join(liveGame, 'packages', 'server', 'src', 'main.ts')) || !stamped || newer(cfg.version, stamped)) {
     rmSync(liveGame, { recursive: true, force: true });
     cpSync(game, liveGame, { recursive: true });
     writeFileSync(installedVersionFile, JSON.stringify({ version: cfg.version }));
@@ -52,38 +56,51 @@ async function start() {
   return url;
 }
 
-const newer = (a, b) => {
-  const x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
-  return false;
+function installedVersion() {
+  try { const v = JSON.parse(readFileSync(installedVersionFile, 'utf8'))?.version; if (v) return String(v); } catch { /* fall back to the bundle version */ }
+  return cfg.version;
+}
+
+const logUpdate = (line) => {
+  try {
+    const dir = join(app.getPath('userData'), 'logs');
+    mkdirSync(dir, { recursive: true });
+    appendFileSync(join(dir, 'updater.log'), `${new Date().toISOString()} ${line}\n`);
+  } catch { /* logging must never break updates */ }
 };
 
+let checking = false, laterFor;
 async function checkForUpdate(showCurrent = false) {
   if (!cfg.repository || !/^[\w.-]+\/[\w.-]+$/.test(cfg.repository)) {
     if (showCurrent) await dialog.showMessageBox(win, { type: 'info', title: 'Updates', message: 'Automatic updates are not connected yet.', detail: 'Set BL_UPDATE_REPOSITORY=owner/repo when building the installers, then publish a GitHub Release.' });
     return;
   }
+  if (checking) return;
+  checking = true;
   try {
-    const response = await fetch(`https://api.github.com/repos/${cfg.repository}/releases/latest`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'Brothers-League-Updater' }, signal: AbortSignal.timeout(12_000) });
-    if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
-    const release = await response.json();
-    const version = String(release.tag_name ?? '').replace(/^v/, '');
-    const installed = JSON.parse(readFileSync(installedVersionFile, 'utf8')).version;
-    const asset = release.assets?.find((item) => item.name === `Brothers-League-game-v${version}.zip`);
-    if (!version || !asset || !newer(version, installed)) {
-      if (showCurrent) await dialog.showMessageBox(win, { type: 'info', title: 'Updates', message: 'You’re up to date.', detail: `Installed version: ${installed}` });
+    const found = await checkLatestRelease({ repository: cfg.repository, installed: installedVersion() });
+    if (!found.hasUpdate) {
+      if (showCurrent) await dialog.showMessageBox(win, { type: 'info', title: 'Updates', message: found.ready ? 'You’re up to date.' : 'Update is still uploading.', detail: found.ready ? `Installed version: ${installedVersion()}` : `Version ${found.version} was just published and its update file is still uploading. Try again in a few minutes.` });
       return;
     }
-    const notes = String(release.body ?? '').trim().slice(0, 1400) || 'Bug fixes and improvements.';
-    const answer = await dialog.showMessageBox(win, { type: 'info', title: 'Update available', message: `Brothers League ${version} is ready.`, detail: `What’s new:\n${notes}\n\nDownload and install now? Your saved leagues are kept.`, buttons: ['Update now', 'Later'], defaultId: 0, cancelId: 1 });
-    if (answer.response === 0) await installUpdate(asset, version);
+    if (!showCurrent && laterFor === found.version) return;
+    logUpdate(`Offering ${found.version} (installed ${installedVersion()})`);
+    const answer = await dialog.showMessageBox(win, { type: 'info', title: 'Update available', message: `Brothers League ${found.version} is ready.`, detail: `What’s new:\n${found.notes}\n\nDownload and install now? Your saved leagues are kept.`, buttons: ['Update now', 'Later'], defaultId: 0, cancelId: 1 });
+    if (answer.response === 0) await installUpdate({ browser_download_url: found.assetUrl }, found.version);
+    else laterFor = found.version;
   } catch (error) {
+    logUpdate(`Check failed: ${String(error?.message ?? error)}`);
     if (showCurrent) await dialog.showMessageBox(win, { type: 'warning', title: 'Could not check for updates', message: 'The update service could not be reached.', detail: String(error?.message ?? error) });
+  } finally {
+    checking = false;
   }
 }
 
 async function installUpdate(asset, version) {
-  await dialog.showMessageBox(win, { type: 'info', title: 'Installing update', message: 'Downloading the game update…', detail: 'The game will restart when the update is ready.' });
+  // Do not await this dialog: awaiting it held up the download until the player clicked OK.
+  void dialog.showMessageBox(win, { type: 'info', title: 'Installing update', message: 'Downloading the game update…', detail: 'The game will restart when the update is ready.' });
+  logUpdate(`Downloading ${version}`);
+  win?.setProgressBar(2);
   const archive = join(runtime, `game-${version}.zip`), stage = join(runtime, `staging-${version}`), backup = join(runtime, 'previous-game');
   try {
     const response = await fetch(asset.browser_download_url, { signal: AbortSignal.timeout(10 * 60_000) });
@@ -107,10 +124,14 @@ async function installUpdate(asset, version) {
     catch (error) { if (existsSync(backup)) renameSync(backup, liveGame); throw error; }
     writeFileSync(installedVersionFile, JSON.stringify({ version }));
     rmSync(backup, { recursive: true, force: true }); rmSync(stage, { recursive: true, force: true }); rmSync(archive, { force: true });
+    logUpdate(`Installed ${version}`);
     await home();
   } catch (error) {
     rmSync(stage, { recursive: true, force: true }); rmSync(archive, { force: true });
+    logUpdate(`Install of ${version} failed: ${String(error?.message ?? error)}`);
     await dialog.showMessageBox(win, { type: 'error', title: 'Update failed', message: 'The update could not be installed.', detail: String(error?.message ?? error) });
+  } finally {
+    if (win && !win.isDestroyed()) win.setProgressBar(-1);
   }
 }
 
@@ -172,6 +193,7 @@ else {
     ]));
     open();
     setTimeout(() => void checkForUpdate(), 8_000);
+    setInterval(() => void checkForUpdate(), 30 * 60_000);
   });
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => { app.isQuitting = true; server?.child.kill(); });

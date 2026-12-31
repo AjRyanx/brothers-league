@@ -62,6 +62,8 @@ writeFileSync(join(out, 'How to play.txt'), guide);
 const shell = join(work, 'shell');
 cpSync(join(root, 'packages', 'tools', 'desktop'), shell, { recursive: true, filter: real });
 writeFileSync(join(shell, 'update.json'), JSON.stringify({ version, repository: updateRepository }));
+const shellPkg = JSON.parse(readFileSync(join(shell, 'package.json'), 'utf8'));
+writeFileSync(join(shell, 'package.json'), `${JSON.stringify({ ...shellPkg, version }, null, 2)}\n`);
 png(512, join(shell, 'icon.png'));
 /** the window, the game, its Node and the songs, side by side in Electron's resources */
 const fill = (res) => {

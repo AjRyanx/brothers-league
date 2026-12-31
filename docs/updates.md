@@ -1,6 +1,8 @@
 # Brothers League updates
 
-The desktop app checks the latest GitHub Release when it opens. When a newer game bundle is available, it offers **Update now** or **Later**. The update is downloaded into the user's app data, checked for a safe archive layout, installed, and the local game restarts. League saves stay in the existing user data folder.
+The desktop app checks the latest GitHub Release 8 seconds after it opens and every 30 minutes while it stays open, and can check on demand with **Game → Check for updates…**. When a newer game bundle is available and its zip has finished uploading, it offers **Update now** or **Later** (**Later** holds for that version until the app is restarted). The update is downloaded into the user's app data, checked for a safe archive layout, installed, and the local game restarts. League saves stay in the existing user data folder. Update checks and installs are logged in `logs/updater.log` in the app's user data folder.
+
+The check reads `https://github.com/<owner>/<repo>/releases/latest` (redirect to the tag), checks the zip with a `HEAD` request, and reads release notes from the release page. It deliberately avoids `api.github.com`: unauthenticated REST API calls are limited to 60 per hour **per public IP address**, which every computer on the same home Wi-Fi shares, and once that runs out GitHub returns 403 and no app can check for updates.
 
 ## One-time setup
 
@@ -51,6 +53,7 @@ The app keeps menu music in the user's app data under `music/`. Public installer
 ## Notes
 
 - The app updater needs a public GitHub repository and a published release asset named exactly `Brothers-League-game-v<VERSION>.zip`.
+- Never publish a release by hand before `Brothers-League-game-v<VERSION>.zip` is uploaded. Apps skip a release without that zip and only re-check 30 minutes later (or on manual check / restart). `npm run release` keeps the release in draft until all assets finish uploading.
 - `npm run release` requires GitHub CLI authentication for manual publishing. GitHub Actions uses its short-lived `GITHUB_TOKEN` instead.
 - Releases are tagged `v<VERSION>` and must use increasing versions. GitHub's latest published release is what installed apps check.
 - Installer builds use `AjRyanx/brothers-league` by default. Use `BL_UPDATE_REPOSITORY=owner/repo` only if the update repository changes.

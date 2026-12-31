@@ -25,6 +25,8 @@ for (const file of paths) if (!existsSync(file)) throw new Error(`Missing ${file
 const tag = `v${version}`;
 const existing = spawnSync('gh', ['release', 'view', tag, '--repo', repository], { cwd: root, stdio: 'ignore' });
 if (existing.status !== 0) execFileSync('gh', ['release', 'create', tag, '--repo', repository, '--title', `Brothers League ${version}`, '--notes', notes, '--draft'], { cwd: root, stdio: 'inherit' });
+// Keep an existing release in draft too until every asset is up, so releases/latest never lacks the game zip.
+else execFileSync('gh', ['release', 'edit', tag, '--repo', repository, '--draft=true'], { cwd: root, stdio: 'inherit' });
 // Upload assets one at a time. An interrupted transfer leaves the draft available for a safe retry.
 for (const file of paths) execFileSync('gh', ['release', 'upload', tag, file, '--repo', repository, '--clobber'], { cwd: root, stdio: 'inherit' });
 execFileSync('gh', ['release', 'edit', tag, '--repo', repository, '--notes', notes, '--draft=false'], { cwd: root, stdio: 'inherit' });
