@@ -7,7 +7,7 @@ import type { Bid, Deal, Offer, Seat, State } from './store.ts';
 /** Offers of the others that lie with him, the latest last */
 export const askedOf = (s: State, me: Seat): { by: Seat; o: Offer }[] => s.seats.filter((h) => h !== me).flatMap((by) => by.offers.filter((o) => o.state === 'asked' && o.club === me.club).map((o) => ({ by, o }))).sort((a, b) => a.o.id - b.o.id);
 /** The same as other clubs' offers, for everything that treats them alike */
-export const asBid = ({ by, o }: { by: Seat; o: Offer }): Bid => ({ id: o.id, player: o.player, club: by.club, made: o.asked!, kind: o.pays ? 'clause' : o.summer ? 'free' : o.loan ? 'loan' : 'ask', ...(o.loan && { share: o.loan }), fee: o.fee, wage: o.wage, state: 'open', name: o.name });
+export const asBid = ({ by, o }: { by: Seat; o: Offer }): Bid => ({ id: o.id, player: o.player, club: by.club, made: o.asked!, kind: o.pays ? 'clause' : o.summer ? 'free' : o.loan ? 'loan' : 'ask', ...(o.loan && { share: o.loan }), fee: o.fee, ...(o.buy && { buy: o.buy }), wage: o.wage, state: 'open', name: o.name });
 /** Why he can't say yes, in his own words: what is in the other one's books is nobody's business */
 export function cannot(s: State, me: Seat, by: Seat, o: Offer, strong: Strength): string | undefined {
   const man = manOf(s, o.player), give = (o.give ?? []).flatMap((id) => manOf(s, id) ?? []), purse = s.purses.get(me.club)!, extra = o.also && manOf(s, o.also.player), leave = [o.player, ...(o.also ? [o.also.player] : [])];

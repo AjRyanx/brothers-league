@@ -17,6 +17,9 @@ test('a brief brings men who would start, and following one makes the scout sure
   const ask = <K extends Command>(c: K, a?: Commands[K][0]) => g.run(c, a as Commands[K][0], 1);
   const first = await ask('brief');
   assert.equal(first.briefs.length, 3); assert.ok(first.briefs.some((b) => b.men.length > 0));
+  for (const m of first.briefs.flatMap((b) => b.men)) if (m.analyst) assert.ok(m.numbers, 'an analyst verdict comes with the league data behind it');
+  for (const m of first.briefs.flatMap((b) => b.analystMen)) assert.ok(m.analyst && m.numbers, 'the independent analyst shortlist only includes players with a verdict and data');
+  assert.ok(first.briefs.every((b) => !b.rationale?.includes("over this brief's limit")), 'Any price and wage filters do not imply hidden affordability caps');
   const automatic = (await ask('recruit')).follows.find((q) => q.auto);
   assert.ok(automatic, 'the scout gets automatic brief picks');
   await ask('follow', { player: automatic!.id, on: false });

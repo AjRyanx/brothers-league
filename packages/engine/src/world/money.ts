@@ -10,7 +10,7 @@ import { fills } from './works.ts';
 import { movers, type PlayerSeason, type Season, type Seasons, tableOf } from './season.ts';
 
 /** `wage` a month. `ends` is always a 30 June. */
-export interface Contract { wage: number; ends: string; /** whoever pays this may talk to him */ clause?: number; /** he has agreed to join this club when it ends */ next?: { club: number; wage: number; ends: string; clause?: number }; /** he plays here on loan. `share`: of his wage, paid by the club he plays for. `apps` and `round`: when it began. */ loan?: { from: number; share: number; since: string; apps: number; round: number } }
+export interface Contract { wage: number; ends: string; /** whoever pays this may talk to him */ clause?: number; /** he has agreed to join this club when it ends */ next?: { club: number; wage: number; ends: string; clause?: number }; /** he plays here on loan. `share`: of his wage, paid by the club he plays for. `buy`: an optional or mandatory fee at this price. */ loan?: { from: number; share: number; since: string; apps: number; round: number; buy?: { kind: 'option' | 'obligation'; fee: number; percent?: number } } }
 /** What a club may spend: on players, and on all wages together in a month. `year`: the season it was given for. */
 export interface Purse { money: number; wages: number; year: number }
 export const MONEY = {

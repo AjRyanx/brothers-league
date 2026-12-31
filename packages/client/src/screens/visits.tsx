@@ -129,6 +129,7 @@ export function toLink(link: string | undefined): void {
   if (m.link?.startsWith('player/')) go({ at: 'squad', player: Number(m.link.slice(7)) });
   else if (m.link?.startsWith('record')) go({ at: 'transfers', tab: 'record', player: Number(m.link.slice(7)) });
   else if (m.link?.startsWith('follow')) go({ at: 'transfers', tab: 'recruit', ...(m.link.length > 7 && { player: Number(m.link.slice(7)) }) });
+  else if (m.link === 'recruit') go({ at: 'transfers', tab: 'recruit' });
   else if (m.link === 'table' || m.link === 'cup' || m.link === 'euro') go({ at: 'season', tab: m.link });
   else if (m.link?.startsWith('staff')) go(staffAt(m.link));
   else if (m.link === 'books') go({ at: 'mine', tab: 'money' });

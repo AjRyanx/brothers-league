@@ -1,6 +1,6 @@
 # Club navigation and Scouting Center
 
-Status: **phase 1 Finances route implemented; Scouting phase planned** (31 December 2026).
+Status: **Navigation restructure implemented; closeout checks remain.** Finances and Scouting have dedicated header destinations; the Scouting views, staff profiles, and read-only Academy status are in place. The decided header order is now in place. Width and link checks have not been run interactively.
 
 This plan captures the problem the UI work is meant to solve, the current locations of relevant features, and a proposed information architecture. The manager confirmed: show scout/analyst profiles in Scouting and keep their hiring, offers, and replacement in Staff; include academy scouting there while keeping the Academy under Club; put the full finance feature set under Finances; and consider additional main tabs where they improve access.
 
@@ -12,7 +12,7 @@ The goal is to make major management areas directly reachable from the game head
 
 ## 2. Current navigation
 
-The header in `packages/client/src/main.tsx` currently contains: **Home, Team, Squad, Transfers, Season, Staff, Club**. Search (Cmd/Ctrl+K) can also route directly to pages and sub-tabs.
+The header in `packages/client/src/main.tsx` currently contains: **Home, Team, Squad, Scouting, Transfers, Season, Club, Finances, Staff**. Search (Cmd/Ctrl+K) can also route directly to pages and sub-tabs.
 
 | Current header destination | Nested destinations / features |
 |---|---|
@@ -87,41 +87,43 @@ Finances gets the full finance plan scope, including sponsors and ticket price, 
 
 This is not a committed screen design. It identifies the smallest likely structural change while retaining current feature boundaries.
 
-## 6. Read-only viewing and explicit assignment
+## 6. Later round: scouting behavior
 
-### What the current brief query changes
+The navigation and screen restructure is implemented. Brief viewing and Monday assignment behavior are not part of this round’s acceptance criteria; they are deferred to a later **scouting behaviour** round.
 
-The client calls `call('brief', undefined)` when the Recruitment brief mounts. The server handler in `packages/server/src/game.ts` calls `briefFor(...)` and then `saveSettings(...)`. `briefFor` in `packages/server/src/brief.ts` currently:
+### Current Briefs behavior
+
+Opening Briefs still calls `call('brief', undefined)`. The server handler in `packages/server/src/game.ts` calls `briefFor(...)` and then `saveSettings(...)`. `briefFor` in `packages/server/src/brief.ts` currently:
 
 - derives brief results and may refresh each saved brief’s `made`, `men`, and `long` fields;
 - appends recommended player ids to `settings.looked`;
 - calls `watch(...)`, which updates `settings.watching` and accumulates elapsed automatic-watch exposure into `settings.watched` for watches that end;
 - may therefore alter what the scout is watching and what knowledge is used in later judgments, even though the caller only asked to view the page.
 
-The same `briefFor` function is also called from new-league setup and Mondays/names generation. Those simulation callers have intentional preparation/weekly work semantics and must be reviewed separately from a screen read.
+This means **opening Briefs still changes scout assignments**, including when scouting has not been handed to staff. The same `briefFor` function is also called from new-league setup and Monday name generation. These simulation callers must be reviewed separately from a screen read.
 
-### Proposed separation
+### Deferred behavior work
 
 - Make the screen-facing brief read calculate and return the current view without writing `briefs`, `looked`, `watching`, or `watched`, and do not call `saveSettings` for that read.
 - Keep brief edits (position, price, wage, age, location) as an explicit **Save brief** action. Saving changes the search criteria but does not silently assign new players.
 - Add a clear **Assign scout** / **Start scouting these briefs** action. This explicit command runs the current automatic-selection logic for the saved briefs and persists assignment/exposure changes. Show which players are assigned and the three-slot capacity before/after the action.
 - Define automatic reassignment policy for time progression separately: simulation can advance already active assignments on its normal clock. Opening a screen must not assign, cancel, rotate, or advance them.
-- Preserve the current create-game seeding and Monday workflow only if confirmed as deliberate simulation behavior; refactor them to call explicit internal simulation operations instead of the screen-read function.
+- Review create-game seeding and Monday workflow; refactor them to use explicit internal simulation operations instead of the screen-read function.
 
 ### Gameplay and simulation side effects to flag
 
-This is a behavior change if the new read-only view stops the current implicit `watch(...)` call. Automatic discovery/assignment would no longer start merely because Recruitment is opened. It may change which players gain exposure, when they become known, which names appear in later briefs and Monday tips, and when follow reports arrive. Existing assignments should continue to accrue according to simulation time. New explicit assignments must preserve capacity rules and avoid personally watched players. No timing changes are proposed.
+Changing Briefs to read-only is a gameplay change because it would stop the current implicit `watch(...)` call. It may change which players gain exposure, when they become known, which names appear in later briefs and Monday tips, and when follow reports arrive. Existing assignments should continue to accrue according to simulation time. New explicit assignments must preserve capacity rules and avoid personally watched players. No timing changes are proposed.
 
 The displayed view should be calculated from existing saved state plus current market data. Saving brief filters is a deliberate manager action and may update only the brief criteria. Assigning is the deliberate action that changes scout workload.
 
 
-## 7. Brief read, refresh, assignments, and Monday behavior
+## 7. Deferred behavior details: refresh, assignments, and Monday rule
 
-The client brief screen calls `brief` on mount. The server handler calls `briefFor` then `saveSettings`. `briefFor` updates saved brief result fields, appends recommended player ids to `settings.looked`, and calls `watch(...)`, which can update `settings.watching` and `settings.watched`. Results are fresh for seven days when criteria match (`FRESH = 7`); changed/stale briefs are recomputed. `looked` is a per-manager list of ids surfaced by briefs, used for player visibility/lookup, not an assignment or timestamped history. A read-only view must not mutate these fields.
+The client brief screen calls `brief` on mount. The server handler calls `briefFor` then `saveSettings`. `briefFor` updates saved brief result fields, appends recommended player ids to `settings.looked`, and calls `watch(...)`, which can update `settings.watching` and `settings.watched`. Results are fresh for seven days when criteria match (`FRESH = 7`); changed/stale briefs are recomputed. `looked` is a per-manager list of ids surfaced by briefs, used for player visibility/lookup, not an assignment or timestamped history. A later behavior round should make screen viewing read-only.
 
-Target flow: **Save brief** persists criteria only. **Assign scout** explicitly applies the saved criteria and changes assignments; disable it whenever edits are unsaved. Screen viewing never assigns, cancels, rotates, or advances scouting.
+Proposed later flow: **Save brief** persists criteria only. **Assign scout** explicitly applies the saved criteria and changes assignments; disable it whenever edits are unsaved. Screen viewing never assigns, cancels, rotates, or advances scouting.
 
-Monday may change scout assignments only when scouting is handed to staff, and the screen must say this. Current code differs: `jobs.ts` can follow Monday tips when follow work is handed to staff, but `game.ts` also calls `briefFor` on Mondays, whose `watch(...)` can change automatic assignments even when scouting is not handed to staff. Do not change this in phase 1. Making screen reads read-only may change exposure, later knowledge, recommendations, Monday names, and report timing; preserve current timing.
+The later behavior round should make Monday assignment changes happen only when scouting is handed to staff, and say this on screen. Current code differs: `jobs.ts` can follow Monday tips when follow work is handed to staff, but `game.ts` also calls `briefFor` on Mondays, whose `watch(...)` can change automatic assignments even when scouting is not handed to staff. Making screen reads read-only may change exposure, later knowledge, recommendations, Monday names, and report timing; preserve current timing.
 
 | Work | Existing timing | Label |
 |---|---|---|
@@ -139,15 +141,11 @@ Shortlist rival-offer alerts cover human managers only: code checks other seats�
 |---|---|---|
 | Personal watch | Slot completes after 10 elapsed days from `userWatchSince`; a Scout message arrives and the personal slot frees. Fixed timing, not scout-quality dependent. | **Personal watch · Watching** while active; **Personal watch complete** in the message. Do not label this as scout follow or Known. |
 | Manual scout follow | `sureAfter` is `floor(14 - 7 × scout speed)`: approximately 7 days for a great scout, 10 ordinary, 14 poor. A Scout report is emitted at that interval. Weekly automation removes a follow after more than three weeks if still active. | **Scout follow · Following (N days)** while active; **Scout report ready** for the report. |
-| Automatic brief watch | Uses the same scout observation accumulation helper, which starts accruing partial looks after `fairAfter(sureAfter)` and adds 3 then weekly increments once the sure interval is reached. `brief.ts` treats an automatic target as known/complete for slot selection at `weeksOn >= 3`; this is not the personal-watch timer. | **Automatic scout assignment · Watching** while present in `settings.watching`; **Scout known** when the player meets the knowledge stage. Keep assignment state distinct from knowledge stage. |
+| Automatic brief watch | Uses the same scout observation accumulation helper, which starts accruing partial looks after `fairAfter(sureAfter)` and adds 3 then weekly increments once the sure interval is reached. `brief.ts` treats an automatic target as known/complete for slot selection at `weeksOn >= 3`; this is not the personal-watch timer. | **Automatic scout assignment · Watching** while present in `settings.watching`; **Known** when the player meets the knowledge stage. Keep assignment state distinct from knowledge stage. |
 
 Other exact current UI labels to preserve or replace consistently: **Known**, **Scout watching**, **Watch him** (personal watch action), **Followed** (manual/automatic scout list marker), **Heard of, not watched enough to recommend**, and **Shortlist**. Recommended redesign labels should avoid using “Watching” alone for both personal and automatic watches.
 
-## 8. Rival-offer alert scope
-
-Shortlist rival-offer alerts cover **human managers only**. `#shortlistAlerts` checks other manager seats’ offers in `open` or `asked` state. It does not check computer-club bids. The UI and plan must not imply all-club bid coverage until computer-club integration is implemented.
-
-## 9. Route and deep-link migration table
+## 8. Route and deep-link migration table
 
 Target routes below use proposed top-level `scouting` and `finances` route families. Exact route type names are implementation details; preserve the selected view/player/offer context when converting routes.
 
@@ -195,41 +193,37 @@ Target routes below use proposed top-level `scouting` and `finances` route famil
 
 All existing route ids that can be saved in browser history, notifications, mail, links, and search must be accepted and translated to these destinations during migration; old links must not land on an unrelated default tab.
 
-## 10. Work order
+## 9. Work order
 
-1. **Finances first (phase 1).** Add the Finances header route and reuse Now, Books, Deals/Sponsors, debt, and allocation components. Redirect `mine?tab=money` and `mine?tab=sponsors`; remove Finances/Sponsors from Club. Preserve calculations and saved data.
-2. **Scouting second.** Create the Scouting header route and bring together briefs, The numbers, Scouted, Shortlist, personal watches, assignments, scout/analyst profiles and track records, and Recruitment record. Link staff actions to Staff; leave hiring and replacement there. Add academy scouting status plus a single link to Club → Academy.
-3. **Remove Recruitment and Looking back from Transfers with their screen moves.** Translate legacy routes to Scouting → Briefs and Scouting → Recruitment record.
-4. **Update every navigation surface.** Header tabs/order, keyboard shortcuts, search, staff cross-links, mail/notification links, player-card entry points, and route history mapping.
-5. **Separate view from work.** Refactor brief read as described above; add explicit Save brief and Assign scout actions; retain simulation-time progression only for active work.
-6. **Check width and links.** Verify responsive header and route migration acceptance criteria below before closing the work.
-7. **Update docs.** Keep `docs/scouting-context.md`, this plan, decisions, and changelog aligned with final behavior.
+1. **Finances restructure — implemented.** Added the Finances header route, reused existing Now/Books/Deals components, redirected old money and sponsors routes, and removed those choices from Club.
+2. **Scouting restructure — implemented.** Added Scouting and moved the existing recruitment views there, including Recruitment record. Scout and analyst profiles are shown there with a Staff link for staff actions. Academy scouting status links to Club → Academy and has no duplicate controls.
+3. **Closeout checks — pending.** Confirm the decided header order, nine-tab fit at 1366×768, legacy/deep links, cross-links, and browser back/forward in the running app.
+4. **Later scouting behaviour round.** Make Briefs read-only, add Save brief and Assign scout behavior, and resolve the Monday assignment rule. These are explicitly outside this restructure round.
 
-## 11. Acceptance criteria
+## 10. Acceptance criteria
 
-- Header order is exactly **Home, Team, Squad, Scouting, Transfers, Season, Club, Finances, Staff**.
-- All nine tabs fit at **1366×768** without overlap, clipping, or hiding a tab; narrower widths have a deliberate responsive treatment that keeps every destination reachable.
-- Every route and deep link in the migration table opens the correct new destination and retains its player, brief, role, offer, or selected subview context where applicable.
-- No broken internal links remain in search, mail, notifications, player cards, staff pages, Club/Finances cross-links, or browser back/forward history.
-- Opening/viewing Scouting, Finances, a brief, The numbers, Looking back, or academy scouting status causes **no saved-data change** and does not assign/cancel/rotate/advance scouting.
-- Saving brief criteria changes only the criteria. **Assign scout** is the explicit action that changes automatic assignments. Active assignments advance only through the existing simulation clock.
-- Personal watch remains 10 elapsed days; manual follow remains scout-speed-based at 7/10/14 approximate days; automatic watch keeps current exposure/knowledge rules. Labels distinguish all three.
+### Implemented for this round
+
+- Finances and Scouting have dedicated header destinations. Scouting contains Briefs, The numbers, Scouted, Shortlist, Recruitment record, scout/analyst profiles, and read-only Academy scouting status.
+- The header order is **Home, Team, Squad, Scouting, Transfers, Season, Club, Finances, Staff**. **Done.**
+- Scout and analyst hiring, offers, replacement, Staff routes, and Staff search results remain in Staff. Scouting links to Staff for those actions.
+- Academy status has no academy controls and links to Club → Academy.
+- Finances and Academy screens reuse existing components; the restructure does not introduce a save migration.
+
+### Closeout checks still pending
+
+- All nine tabs fit at **1366×768** without overlap, clipping, or hiding a tab; narrower widths keep every destination reachable.
+- Every route and deep link in the migration table opens the correct destination and retains player, brief, role, offer, and subview context.
+- Search, mail, notifications, player cards, Staff and Club/Finances cross-links, and browser back/forward have no broken internal links.
 - Rival-offer alert copy accurately says human manager offers only; computer-club bid alerts are not claimed.
-- Scout/analyst profiles, attributes, and track records appear in Scouting using existing profile components. Hiring, offers, and replacement remain in Staff; Scouting links there. Existing Staff routes and search results for Scout/Analyst remain in Staff.
-- Academy scouting status in Scouting has no duplicate academy controls and links to Club → Academy.
-- Existing save data and settings are preserved; route migration and read-only viewing do not rewrite scouting data or require a save migration.
 
-## 12. Remaining decisions
+### Deferred to the scouting behaviour round
 
-1. For brief edits, should **Save brief** only store criteria and leave assignments untouched until **Assign scout**, or should the Assign action also save unsaved criteria in one step? Proposed default: Save brief first, with Assign scout clearly previewing/using the saved criteria.
-2. Looking back is decided as **Recruitment record** in Scouting.
-3. Automatic-watch knowledge label is decided as **Known**; assignment status is separately labeled **Automatic scout assignment · Watching**.
+- Opening Briefs still changes scout assignments. Read-only brief viewing, Save brief, Assign scout, and the Monday hand-off rule are not acceptance criteria for this restructure round.
+- Personal watch/manual follow/automatic watch timing and labels remain unchanged in this round. Review them with any future behavior changes; do not imply that read-only viewing has shipped.
 
-## 13. Existing references
+## 11. Settled decisions carried forward
 
-- `docs/scouting-context.md` — in-game scouting behavior, state, source files, and implementation mismatches.
-- `LAN Football Manager Full Project Plan – User Interface (v1).md` — current UI principles, search, back behavior, and one-screen target.
-- `LAN Football Manager Full Project Plan – Club Finances (v1).md` — finance sections and allocation scope.
-- `LAN Football Manager Full Project Plan – Scouting Clarity and Shortlist (v1).md` — scouting and shortlist behavior.
-- `LAN Football Manager Full Project Plan – Youth Academy (v1).md` — academy boundaries and current academy structure.
-
+- **Save brief** comes before **Assign scout**. Assign is disabled while brief edits are unsaved and applies saved criteria only.
+- Looking back is **Recruitment record** in Scouting.
+- Automatic-watch knowledge is labeled **Known**; assignment status is separately labeled **Automatic scout assignment · Watching**.

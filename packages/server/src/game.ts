@@ -25,7 +25,7 @@ import { adviceOn, answerOffers, big, buysTold, fixLimits, handled, hisOffers, t
 import { answerAsk, asksOf, comeFor, newHeads, offerAway, othersFor, settleMoves, wishes } from './ambition.ts';
 import { answerStaff, backStaff, dismiss, offerStaff, payStaff, type StaffLetter, staffMonth, staffYear, wagesOf } from './hiring.ts';
 import { eyesOf, fameOf, goes, guessed, habits, joins, knows, ownLevel, staffOn, viewOn, weeksOn } from './staff.ts';
-import { adviceOf, briefFor, names as namesFor } from './brief.ts';
+import { adviceOf, analystNames, briefFor, names as namesFor } from './brief.ts';
 import { yearsOf, dropProfile, follow, followed, followsOf, keepProfile, profilesOf, recruitOf, reports, starPlayer, watchPlayer, userWatchOf, SCOUT_FOLLOWS } from './recruit.ts';
 import { lookAhead } from './ahead.ts';
 import { ensureSponsors, groundName, juneSponsors, lapse, sign, sponsorshipOf, sponsorsOf, sponsorsView, turnSponsors, wearSponsors } from './sponsors.ts';
@@ -35,11 +35,11 @@ import { ensureYouth, intakeWork, youthAct, youthAnswer, youthApproach, youthLoo
 import { debtMonth, debtView, forcedSale, paidUp } from './debt.ts';
 import { dayAway, leaving, planAway, planOf, report, returnAway, returned, type Away, type AwayPlan } from './back.ts';
 import { before, news } from './stops.ts';
-import { answers, asideOf, buyers, cash, dayOf, dealsOf, fillAbroad, fillFree, formFor, type Man, manOf, noNames, offer, openNow, priceOf, seatOf, type Letter, waits } from './buying.ts';
+import { answers, asideOf, buyers, cash, dayOf, dealsOf, fillAbroad, fillFree, formFor, type Man, manOf, mindAt, noNames, offer, openNow, priceOf, seatOf, type Letter, waits } from './buying.ts';
 import { backToUsual, beforeMatch, borrowed, type Coming, decide, didLately, forget, handOf, ideasFor, jobsPage, monday, notices, setHand } from './jobs.ts';
 import { january, nearlyBack, outcome, playsEarly, setback, setFocus, setSpecial, trainedAll, trainingPage } from './training.ts';
 import { endLessons, lessonsDue, teach, teaching } from './teaching.ts';
-import { lending, loansDue, loansOn, recall, toLend } from './loans.ts';
+import { buyLoan, lending, loansDue, loansOn, noLoan, recall, toLend } from './loans.ts';
 import { answerBid, atStake, bidLetter, keepForm, list, mayMove, mustSell, newBids, release, renew, running, settleBids, summerMoves } from './selling.ts';
 import { Crew } from './crew.ts';
 import { backupSave, type Db, openSave } from './db.ts';
@@ -88,7 +88,7 @@ export interface Person { name: string; club: number; g: 'm' | 'f'; face: number
 export const HOST = 1;
 /** 9 in the morning: where a day without a match starts */
 const MORNING = 540;
-const MOST = 3, HOSTS: ReadonlySet<Command> = new Set<Command>(['saves', 'clubs', 'new', 'open', 'close', 'kickoff', 'quick', 'sim', 'protect']), WRITES: ReadonlySet<Command> = new Set<Command>(['youth.path', 'youth.look', 'youth.act', 'youth.approach', 'youth.answer', 'sponsor.sign', 'sponsor.price', 'cup.photo', 'club.dress', 'team.save', 'preset.save', 'preset.delete', 'kickoff', 'quick', 'sim', 'back.seen', 'seen', 'summer.seen', 'continue', 'mark', 'offer', 'offer.back', 'scouts', 'renew', 'list', 'release', 'bid', 'lending', 'teach', 'recall', 'protect', 'budget', 'build', 'profile.save', 'profile.delete', 'follow', 'watchPlayer', 'star', 'jobs.set', 'jobs.limits', 'jobs.answer', 'training.focus', 'training.special', 'early', 'staff.offer', 'staff.answer', 'staff.back', 'staff.sack']);
+const MOST = 3, HOSTS: ReadonlySet<Command> = new Set<Command>(['saves', 'clubs', 'new', 'open', 'close', 'kickoff', 'quick', 'sim', 'protect']), WRITES: ReadonlySet<Command> = new Set<Command>(['youth.path', 'youth.look', 'youth.act', 'youth.approach', 'youth.answer', 'sponsor.sign', 'sponsor.price', 'cup.photo', 'club.dress', 'team.save', 'preset.save', 'preset.delete', 'kickoff', 'quick', 'sim', 'back.seen', 'seen', 'summer.seen', 'continue', 'mark', 'offer', 'offer.back', 'scouts', 'renew', 'list', 'release', 'bid', 'lending', 'teach', 'recall', 'loan.buy', 'protect', 'budget', 'build', 'profile.save', 'profile.delete', 'follow', 'watchPlayer', 'star', 'jobs.set', 'jobs.limits', 'jobs.answer', 'training.focus', 'training.special', 'early', 'staff.offer', 'staff.answer', 'staff.back', 'staff.sack']);
 
 const fileFor = (title: string): string => `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'save'}-${Date.now().toString(36)}.sqlite`;
 /** Existing uncommitted cash is moved out of the transfer allowance and into the bank, without adding money. */
@@ -143,7 +143,7 @@ export class Game {
     'profile.save': (a, who) => { const s = this.#state(), got = keepProfile(s, this.#me(who), a); if (typeof got === 'string') return no(got); saveSettings(this.#db!, s); return got; },
     'profile.delete': ({ id }, who) => { const s = this.#state(), got = dropProfile(s, this.#me(who), Number(id)); saveSettings(this.#db!, s); return got; },
     record: (_, who) => recordFor(this.#db!, this.#state(), this.#me(who)),
-    brief: (a, who) => { const s = this.#state(), got = briefFor(s, this.#me(who), this.#strong, a?.briefs); if (!s.handed) saveSettings(this.#db!, s); return got; },
+    brief: (a, who) => { const s = this.#state(), got = briefFor(s, this.#me(who), this.#strong, a?.briefs, this.#db!); if (!s.handed) saveSettings(this.#db!, s); return got; },
     follow: ({ player, on }, who) => { const s = this.#state(), me = this.#me(who), wrong = follow(s, me, Number(player), !!on); if (wrong) return no(wrong); saveSettings(this.#db!, s); return followsOf(s, me); },
     watchPlayer: ({ player, on }, who) => { const s = this.#state(), me = this.#me(who), wrong = watchPlayer(s, me, Number(player), !!on); if (wrong) return no(wrong); saveSettings(this.#db!, s); return s.settings.userWatched?.[me.id] ?? []; },
     userWatch: (_, who) => userWatchOf(this.#state(), this.#me(who)),
@@ -240,10 +240,10 @@ export class Game {
     'youth.act': ({ player, what }, who) => { const s = this.#state(), me = this.#me(who); this.#flush(); const { wrong, moved } = youthAct(s, me, player, what); if (wrong) return no(wrong); if (moved) { this.#ovrs = new WeakMap(); saveMorning(this.#db!, s, [], [moved]); } saveSettings(this.#db!, s); this.tell({ type: 'home' }); return youthView(s, me); },
     build: ({ what }, who) => { const s = this.#state(), me = this.#me(who), wrong = build(s, me, what); if (wrong) return no(wrong); saveMoney(this.#db!, s); saveSettings(this.#db!, s); return worksView(s, me); },
     deal: ({ player, promise }, who) => this.#form_(this.#me(who), player, promise === undefined ? undefined : !!promise && !noWord(this.#state(), this.#me(who))),
-    offer: ({ player, fee, wage, ends, clause, summer, loan, give, also, promise }, who) => {
+    offer: ({ player, fee, wage, ends, clause, summer, loan, buy, give, also, promise }, who) => {
       const s = this.#state(), me = this.#me(who), mine = ((s.settings.places ??= {})[me.id] ??= {}), was = mine[Number(player)];
       if (promise !== undefined) { if (promise && noWord(s, me)) return no('You broke a promise this season. Nobody takes your word on a place again until the next.'); if (promise) mine[Number(player)] = was ?? {}; else delete mine[Number(player)]; }
-      const got = offer(s, me, { player: Number(player), fee: Number(fee), wage: Number(wage), ends: String(ends), clause: !!clause, summer: !!summer, ...(loan !== undefined && { loan: Number(loan) }), ...(Array.isArray(give) && { give: give.map(Number) }), ...(also !== undefined && { also: Number(also) }) }, this.#strong);
+      const got = offer(s, me, { player: Number(player), fee: Number(fee), wage: Number(wage), ends: String(ends), clause: !!clause, summer: !!summer, ...(loan !== undefined && { loan: Number(loan) }), ...(buy && { buy }), ...(Array.isArray(give) && { give: give.map(Number) }), ...(also !== undefined && { also: Number(also) }) }, this.#strong);
       if (typeof got === 'string') { if (was) mine[Number(player)] = was; else delete mine[Number(player)]; return no(got); }
       saveSettings(this.#db!, s);
       for (const o of [got.old, got.made]) if (o) saveOffer(this.#db!, me, o);
@@ -257,6 +257,7 @@ export class Game {
     teach: ({ player, trait }, who) => { this.#keeping(who, (s, me) => teach(s, me, Number(player), trait) ?? {}); return null; },
     lending: ({ player, on }, who) => { this.#keeping(who, (s, me) => lending(s, me, Number(player), !!on) ?? {}); return null; },
     recall: ({ player }, who) => ({ text: this.#keeping(who, (s, me) => recall(s, me, Number(player))).text }),
+    'loan.buy': ({ player }, who) => this.#keeping(who, (s, me) => buyLoan(s, me, Number(player))),
     release: ({ player }, who) => ({ text: this.#keeping(who, (s, me) => release(s, me, Number(player), this.#strong)).text }),
     bid: ({ id, answer, brother }, who) => { const say = answer === 'yes' || answer === 'no' ? answer : Number(answer); return { text: this.#keeping(who, (s, me): string | { text: string; deals: Deal[] } => (brother ? answerBrother(s, me, Number(id), say, this.#strong) : answerBid(s, me, Number(id), say))).text }; },
     protect: ({ on }) => { const s = this.#state(); s.settings.free = !on; saveSettings(this.#db!, s); this.tell({ type: 'home' }); return null; },
@@ -671,8 +672,8 @@ export class Game {
   /** Saves who moved. His team sheets must do without whoever is gone. */
   #moved(s: State, offers: readonly Offer[], deals: readonly Deal[]): void {
     if (deals.length) this.#ovrs = new WeakMap();
-    const joined: SmallMoment[] = [];
-    for (const d of deals) for (const me of s.seats) { if (d.from === me.club) goes(s, me, d.p.id, s.contracts.get(d.p.id)?.loan?.from === me.club); if (d.to === me.club) { joins(s, me, d.p.id, d.own.memory.seen); const man = manOf(s, d.p.id); if (signs(this.#db!, s, me, man, d) && man && !s.contracts.get(d.p.id)?.loan) joined.push({ kind: 'signing', club: me.club, ...this.#faceOf(s, man.p, s.world.year) }); remember(s, me, man); } }
+    const joined: { to: number; moment: SmallMoment }[] = [];
+    for (const d of deals) for (const me of s.seats) { if (d.from === me.club) goes(s, me, d.p.id, s.contracts.get(d.p.id)?.loan?.from === me.club); if (d.to === me.club) { joins(s, me, d.p.id, d.own.memory.seen); const man = manOf(s, d.p.id); if (signs(this.#db!, s, me, man, d) && man && !s.contracts.get(d.p.id)?.loan) joined.push({ to: me.id, moment: { kind: 'signing', club: me.club, ...this.#faceOf(s, man.p, s.world.year) } }); remember(s, me, man); } }
     for (const me of s.seats) if (deals.some((d) => d.from === me.club)) {
       const gone = deals.filter((d) => d.from === me.club), x = this.#own(me), fixed = repair(x, me.club, me.sheet);
       me.sheet = sheetProblems(x, me.club, fixed.sheet).length ? sameTakers(assistantSheet(x, me.club, { form: me.sheet.form, formIn: me.sheet.formIn, base: me.sheet.base }, me.sheet.style, me.sheet.plan), me.sheet) : fixed.sheet;
@@ -680,8 +681,8 @@ export class Game {
       saveSheets(this.#db!, me);
     }
     bought(this.#db!, s, deals); saveMorning(this.#db!, s, offers, deals); if (deals.length || s.seats.some((me) => MONEY_JOBS.some((job) => handOf(roomOf(s, me), job) === 'he'))) saveSettings(this.#db!, s);
-    // everybody watches it, as a signing is no secret
-    for (const moment of joined) this.tell({ type: 'moment', moment });
+    // The transfer is public in the league; the personal presentation is for the manager whose club signed him.
+    for (const { moment, to } of joined) this.tell({ type: 'moment', moment }, to);
   }
   #faceOf(s: State, p: Player, year: number) { return { id: p.id, name: p.name, number: p.number, age: ageAt(p, year), look: s.looks.get(p.id)!, keeper: p.position === 'GK' }; }
   /** Contracts and budgets for a league that has none: a new one, or one from before there was money */
@@ -909,19 +910,21 @@ export class Game {
     if (!all.length) return hired;
     for (const me of all) { const got = forcedSale(s, me, this.#strong); if (got) { this.#flush(); for (const l of got.letters) this.#mail(s, me, 'Owner', l.subject, l.body, l.link); this.#moved(s, [], got.deals); saveSettings(this.#db!, s); hired = true; } }
     if (this.#clauses(s, date)) { saveMoney(this.#db!, s); saveSettings(this.#db!, s); }
-    const due = all.some((me) => me.offers.some((o) => o.state === 'asked' || (o.state === 'open' && o.made < date)) || mayMove(s, me, date)) || loansDue(s, date) || busy(s, date) > 0, costs = new Map(all.map((me) => [me, { fee: 0, wage: 0 }])), names = new Map(all.map((me) => [me, day && day !== 'last' ? namesFor(s, me, date, this.#strong, costs.get(me)) : []]));
+    const due = all.some((me) => me.offers.some((o) => o.state === 'asked' || (o.state === 'open' && o.made < date)) || mayMove(s, me, date)) || loansDue(s, date) || busy(s, date) > 0, costs = new Map(all.map((me) => [me, { fee: 0, wage: 0 }])), names = new Map(all.map((me) => [me, day && day !== 'last' ? namesFor(s, me, date, this.#strong, costs.get(me)) : []])), analystNamesByMe = new Map(all.map((me) => [me, day === 'opens' || day === 'scouts' ? analystNames(s, me, date, this.#strong, this.#db!) : []]));
     if (!due && !day) return hired;
     // what was played on the way must be in the file before somebody changes his club
     this.#flush();
     try {
       const got = this.#deal(s, date);
       for (const me of all) {
-      const out = day === 'opens' ? running(s, me) : [], scouts = names.get(me)!;
+      const out = day === 'opens' ? running(s, me) : [], scouts = names.get(me)!, analysts = analystNamesByMe.get(me)!;
       if (out.length) { const names = out.map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), one = out.length === 1; this.#mail(s, me, 'Assistant coach', one ? `${names} has no contract after June` : `${out.length} contracts end on 30 June`, `${names} will leave for nothing if ${one ? 'he doesn’t' : 'they don’t'} sign again. ${date.slice(5) < '06-01' ? 'From today other clubs may talk to them.' : 'This is the last month.'}`.replace('to them', one ? 'to him' : 'to them'), 'contracts'); }
       me.tips.push(...scouts);
+      if (analysts.length) { const saved = ((s.settings.analystTips ??= {})[me.id] ??= []); saved.push(...analysts.map((t) => ({ date, player: t.player }))); s.settings.analystTips![me.id] = saved.filter((t) => daysBetween(t.date, date) < 60).slice(-90); }
       saveSettings(this.#db!, s);
       if (day === 'last') this.#mail(s, me, 'Assistant coach', 'The window closes today', 'Tonight offers are answered at 19:00, 20:00, 21:00, 22:00 and 23:00. Clubs that want to sell get cheaper every hour. Whatever is still open at 23:00 is gone.', 'transfers');
       else if (scouts.length) this.#mail(s, me, 'Scout', day === 'opens' ? 'The window is open' : 'Three names for you', `${scouts.map((t) => manOf(s, t.player)!).map(({ p }) => `${p.name} (${p.position})`).join(', ').replace(/, ([^,]*)$/, ' and $1')}. We can pay them, and they would come.${fresh ? ` There are ${fresh} new men on the world market.` : ''}`, 'deals');
+      if (analysts.length) this.#mail(s, me, 'Analyst', day === 'opens' ? 'Numbers for the window' : 'Names from the numbers', `${analysts.map((t) => { const m = manOf(s, t.player)!; return `${m.p.name} (${m.p.position})`; }).join(', ').replace(/, ([^,]*)$/, ' and $1')}. I found match data for them in your briefs. Open Recruitment to see my verdict and the numbers behind it.`, 'recruit');
       // he says it once, not every Monday
       else if (day && me.inbox.findLast((m) => m.sender === 'Scout' && !m.link?.startsWith('follow'))?.subject !== 'No names this time') this.#mail(s, me, 'Scout', 'No names this time', noNames(s, me, costs.get(me)!), 'transfers');
       }
@@ -1429,7 +1432,8 @@ export class Game {
   #market(me: Seat): MarketRow[] {
     const s = this.#state(), eyes = eyesOf(s, me), row = (man: Man, stances?: ReadonlyMap<number, Stance>): MarketRow => {
       const { p, club, own: o } = man, x = man.x ?? s.seasons[0], { price, asked, wants, ends } = priceOf(s, man, false, stances);
-      return { id: p.id, name: p.name, ...(club && { club: club.id }), ...(man.abroad && { abroad: man.abroad.country }), position: p.position, others: POSITIONS.filter((q) => q !== p.position && (p.learned[q] ?? 0) >= 0.88), age: ageAt(p, x.world.year), nationality: p.nationality, ...(club?.id === me.club && ownLevel(s, me, man, ovrOf(p, o.memory), eyes)), view: viewOn(s, me, man, eyes), scouted: habits(s, me, man, eyes), ...this.#status(o), apps: o.apps, goals: o.goals, rating: o.apps ? Math.round((o.ratings / o.apps) * 100) / 100 : 0, ...(p.style && { style: p.style }), price, asked, wants, ends, ...((l) => l && { loan: l.from })(s.contracts.get(p.id)?.loan), ...(windowOn(s.today) && club && (seatOf(s, club.id)?.lending.has(p.id) || toLend(s, man, stances)) && { lends: true }) };
+      const owner = club && seatOf(s, club.id), external = club?.id !== me.club, interested = external && mindAt(s, me, man, this.#strong).comes, loanInterested = external && !noLoan(s, me, man) && interested;
+      return { id: p.id, name: p.name, ...(club && { club: club.id }), ...(man.abroad && { abroad: man.abroad.country }), position: p.position, others: POSITIONS.filter((q) => q !== p.position && (p.learned[q] ?? 0) >= 0.88), age: ageAt(p, x.world.year), nationality: p.nationality, ...(club?.id === me.club && ownLevel(s, me, man, ovrOf(p, o.memory), eyes)), view: viewOn(s, me, man, eyes), scouted: habits(s, me, man, eyes), ...this.#status(o), apps: o.apps, goals: o.goals, rating: o.apps ? Math.round((o.ratings / o.apps) * 100) / 100 : 0, ...(p.style && { style: p.style }), price, asked, wants, ends, ...((l) => l && { loan: l.from })(s.contracts.get(p.id)?.loan), ...(owner?.listed.has(p.id) && { listed: true }), ...(owner?.lending.has(p.id) && { loanListed: true }), ...(interested && { interested: true }), ...(loanInterested && { loanInterested: true }), ...(windowOn(s.today) && club && (owner?.lending.has(p.id) || toLend(s, man, stances)) && { lends: true }) };
     };
     return [...s.seasons.flatMap((x) => [...x.clubs.values()].flatMap((club) => { const stances = stancesOf(club, x); return club.squad.map((p) => row({ p, club, x, own: x.players.get(p.id)! }, stances)); })), ...[...s.free.values()].map((f) => row(f))];
   }

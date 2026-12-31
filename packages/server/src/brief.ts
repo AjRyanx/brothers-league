@@ -1,10 +1,12 @@
 /** The brief: a manager says where he wants a man, and his scout brings five who suit how the team plays. Plan: Recruitment Clarity (v2), step 1. */
 import { ageAt, billOf, daysBetween, himself, likesKind, partnerIn, shownOf, slotsOf, windowOn, type RoleId } from '@bl/engine';
 import { createRng, type Player, type Position } from '@bl/shared';
+import { FIGURES } from '@bl/engine';
 import { waits, asideOf, manOf, type Man, mindAt, priceOf, seasonOf, type Strength } from './buying.ts';
 import type { BriefAsk, BriefMan, BriefView, Judged } from './protocol.ts';
 import { eyesOf, forLater, habits, judgeOf, looksIn, ownLevel, staffOn, viewOn, weeksOn } from './staff.ts';
-import type { Tip, Seat, State } from './store.ts';
+import { numbersFor, type Tip, type Seat, type State } from './store.ts';
+import type { Db } from './db.ts';
 import { SCOUT_FOLLOWS } from './recruit.ts';
 
 const MOST = 3, FIVE = 5, /** a list is made anew after so many days */ FRESH = 7;
@@ -13,7 +15,7 @@ const DEFAULT: BriefAsk[] = [{ at: 'weak1' }, { at: 'weak2' }, { at: 'weak3' }];
 // to always total MOST. Positions from base formation only.
 const RUNG = { star: 0, starter: 1, squad: 2, backup: 3, not: 4 } as const;
 
-export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk[]): BriefView {
+export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk[], db?: Db, track = true): BriefView {
   const x = seasonOf(s, me.club), club = x.clubs.get(me.club)!, slots = slotsOf(me.sheet.base), eyes = eyesOf(s, me);
   const eleven = elevenOf(s, me);
   const level = (id: number): number => { const m = manOf(s, id)!; return ownLevel(s, me, m, shownOf(m.p, m.own.memory), eyes).ovr; };
@@ -37,12 +39,15 @@ export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk
 
   const men: Man[] = [...x.clubs.values(), ...s.seasons.filter((q) => q !== x).flatMap((q) => [...q.clubs.values()])].filter((c) => c.id !== me.club).flatMap((c) => c.squad.map((p) => manOf(s, p.id)!)).concat([...s.free.values()])
     .filter((m) => s.contracts.get(m.p.id)?.loan?.from !== me.club);
-  const sense = judgeOf(s, me, 'scout'), taken = new Set<number>();
+  const sense = judgeOf(s, me, 'scout'), taken = new Set<number>(), analystTaken = new Set<number>();
   const suits = fitter(s, me, eleven);
   const made = asked.map((b, i) => {
     const old = had[i], same = old && old.at === b.at && old.price === b.price && old.wage === b.wage && old.age === b.age && old.where === b.where && (Date.parse(s.today) - Date.parse(old.made)) / 864e5 < FRESH;
     const places: Position[] = b.at === 'any' ? positions : positions.includes(b.at as Position) ? [b.at as Position] : [weakest[Number(b.at.slice(4)) - 1] ?? weakest[0]!];
-    const most = Math.min(money, b.price ?? money), pay = Math.min(room, b.wage ?? room);
+    // The selectors say “Any” when no explicit limit is set. Do not quietly
+    // turn that into the club's remaining transfer or wage budget: it makes
+    // the scout report claim candidates exceed a limit the manager never set.
+    const most = b.price ?? Number.POSITIVE_INFINITY, pay = b.wage ?? Number.POSITIVE_INFINITY;
     const fits = (m: Man): Position | undefined => places.find((at) => m.p.position === at) ?? places.find((at) => (m.p.learned[at] ?? 0) >= 0.9);
     let dear = 0;
     const all = men.flatMap((m) => {
@@ -65,24 +70,36 @@ export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk
       picked = [...some].sort((a, c) => c.score - a.score);
     }
     for (const q of picked) taken.add(q.m.p.id);
+    const analystPicked = db ? men.flatMap((m) => {
+      const at = fits(m), age = ageAt(m.p, s.world.year); if (!at || analystTaken.has(m.p.id) || (b.age && age > b.age) || (b.where && (b.where === 'abroad') !== !!m.abroad)) return [];
+      const price = priceOf(s, m, false); if (price.price > most || price.wants > pay || m.abroad) return [];
+      const numbers = numbersFor(db, m.p.id, { team: true }); if (!numbers) return [];
+      const opinions = staffOn(s, me, m, numbers, (id) => FIGURES.find((q) => q.id === id)?.name ?? id, eyes); if (!opinions.analyst) return [];
+      const view = viewOn(s, me, m, eyes), fit = suits(m, at);
+      return [{ m, at, age, price, numbers, analyst: opinions.analyst, scout: opinions.scout, scoutWatched: habits(s, me, m, eyes), view, fit }];
+    }).sort((a, c) => RUNG[a.analyst.step] - RUNG[c.analyst.step] || c.analyst.sure - a.analyst.sure || c.numbers.matches - a.numbers.matches || a.m.p.id - c.m.p.id).slice(0, FIVE) : [];
+    for (const q of analystPicked) analystTaken.add(q.m.p.id);
     // behind the five stands the analyst's long list: the quicker the scout, the longer
     const long = all.filter((q) => !observed.includes(q)).slice(0, 10 + Math.round(10 * sense.attrs!.speed!));
-    return { b, picked, long, dear };
+    return { b, picked, analystPicked, long, dear };
   });
 
-  // he has had a look at everybody he names, and says what he thinks after it
-  const looked = ((s.settings.looked ??= {})[me.id] ??= []); for (const q of made.flatMap((r) => r.picked)) if (!looked.includes(q.m.p.id)) looked.push(q.m.p.id);
-  (s.settings.briefs ??= {})[me.id] = made.map(({ b, picked, long }, i) => ({ ...b, long: long.map((q) => q.m.p.id), made: had[i] && had[i].at === b.at && had[i].men.join() === picked.map((q) => q.m.p.id).join() ? had[i].made : s.today, men: picked.map((q) => q.m.p.id) }));
+  // Only the scout list can update knowledge or assignments. Analyst reads are observational.
+  if (track) {
+    const looked = ((s.settings.looked ??= {})[me.id] ??= []); for (const q of made.flatMap((r) => r.picked)) if (!looked.includes(q.m.p.id)) looked.push(q.m.p.id);
+    (s.settings.briefs ??= {})[me.id] = made.map(({ b, picked, long }, i) => ({ ...b, long: long.map((q) => q.m.p.id), made: had[i] && had[i].at === b.at && had[i].men.join() === picked.map((q) => q.m.p.id).join() ? had[i].made : s.today, men: picked.map((q) => q.m.p.id) }));
+  }
   const scoutLists = made.map((r) => [...r.picked, ...r.long].map((q) => q.m.p.id));
   if (!windowOn(s.today)) {
     const broad = positions.map((at) => men.filter((m) => m.p.position === at || (m.p.learned[at] ?? 0) >= 0.9).sort((a, b) => a.p.id - b.p.id).map((m) => m.p.id));
     scoutLists.push(...broad);
   }
-  watch(s, me, scoutLists);
+  if (track) watch(s, me, scoutLists);
   const watching = new Set((s.settings.watching?.[me.id] ?? []).map((f) => f.player)), after = eyesOf(s, me), followed = new Set((s.settings.follows?.[me.id] ?? []).map((f) => f.player)), starred = new Set(s.settings.shortlisted?.[me.id] ?? []), userWatched = new Set(s.settings.userWatched?.[me.id] ?? []);
-  return { positions, weakest, room, places: Math.max(0, SCOUT_FOLLOWS - new Set([...followed, ...watching]).size), userPlaces: Math.max(0, 5 - userWatched.size), briefs: made.map(({ b, picked, long, dear }) => ({ ...b, dear, heard: long.map(({ m, age, price }) => ({ id: m.p.id, name: m.p.name, position: m.p.position, age, price: price.price })), ...(!picked.length && { rationale: dear ? `${dear} players fit, but their price or wage is over this brief's limit.` : long.length ? `The scout has heard of ${long.length} possible players, but has not watched them enough to recommend them yet.` : 'The scout found no available players who fit this position, age, and affordability brief.' }), men: picked.map(({ m, at, age, price, fit }): BriefMan => {
+  return { positions, weakest, room, places: Math.max(0, SCOUT_FOLLOWS - new Set([...followed, ...watching]).size), userPlaces: Math.max(0, 5 - userWatched.size), briefs: made.map(({ b, picked, analystPicked, long, dear }) => ({ ...b, dear, heard: long.map(({ m, age, price }) => ({ id: m.p.id, name: m.p.name, position: m.p.position, age, price: price.price })), ...(!picked.length && { rationale: dear ? `${dear} players fit, but their price or wage is over this brief's limit.` : long.length ? `The scout has heard of ${long.length} possible players, but has not watched them enough to recommend them yet.` : 'The scout found no available players who fit this position, age, and affordability brief.' }), analystMen: analystPicked.map(({ m, age, price, numbers, analyst, scout, scoutWatched, fit }): BriefMan => ({ id: m.p.id, name: m.p.name, position: m.p.position, age, ...(m.club && { club: m.club.id }), view: { tier: analyst.tier, step: analyst.step, sure: analyst.sure }, scout, scoutWatched, analyst, numbers: { year: numbers.year, division: numbers.division, matches: numbers.matches, figures: numbers.figures.map((f) => ({ id: f.id, rank: f.rank, of: f.of, above: f.above })) }, price: price.price, wants: price.wants, suits: fit.v >= 0.4 ? 'yes' : 'partly', why: '', risk: '', followed: followed.has(m.p.id), starred: starred.has(m.p.id), userWatched: userWatched.has(m.p.id), stage: habits(s, me, m, after) ? 'known' : 'watched', watching: watching.has(m.p.id) })), men: picked.map(({ m, at, age, price, fit }): BriefMan => {
     const view = viewOn(s, me, m, after), { why, risk } = advice(s, me, m, view, fit, room, after, b.where === 'abroad');
-    return { id: m.p.id, name: m.p.name, position: m.p.position, age, ...(m.club && { club: m.club.id }), ...(m.abroad && { abroad: m.abroad.country }), view, price: price.price, wants: price.wants, suits: fit.v >= 0.4 ? 'yes' : 'partly', why, risk, followed: followed.has(m.p.id), starred: starred.has(m.p.id), userWatched: userWatched.has(m.p.id), stage: habits(s, me, m, after) ? 'known' : 'watched', watching: watching.has(m.p.id) };
+    const stats = db && !m.abroad ? numbersFor(db, m.p.id, { team: true }) : null, opinions = staffOn(s, me, m, stats, (id) => FIGURES.find((q) => q.id === id)?.name ?? id, after);
+    return { id: m.p.id, name: m.p.name, position: m.p.position, age, ...(m.club && { club: m.club.id }), ...(m.abroad && { abroad: m.abroad.country }), view, scout: opinions.scout, scoutWatched: habits(s, me, m, after), ...(opinions.analyst && { analyst: opinions.analyst }), ...(stats && { numbers: { year: stats.year, division: stats.division, matches: stats.matches, figures: stats.figures.map((f) => ({ id: f.id, rank: f.rank, of: f.of, above: f.above })) } }), price: price.price, wants: price.wants, suits: fit.v >= 0.4 ? 'yes' : 'partly', why, risk, followed: followed.has(m.p.id), starred: starred.has(m.p.id), userWatched: userWatched.has(m.p.id), stage: habits(s, me, m, after) ? 'known' : 'watched', watching: watching.has(m.p.id) };
   }) })) };
 }
 
@@ -140,4 +157,14 @@ export function names(s: State, me: Seat, date: string, strong: Strength, cost =
   }
   // in the order a save gives them back
   return out.sort((a, b) => a.player - b.player);
+}
+
+/** The analyst brings one data-backed name from each brief during a window. This never enters scout follow or watch lists. */
+export function analystNames(s: State, me: Seat, date: string, strong: Strength, db: Db): Tip[] {
+  const view = briefFor(s, me, strong, undefined, db, false), recent = new Set((s.settings.analystTips?.[me.id] ?? []).filter((t) => daysBetween(t.date, date) < 60).map((t) => t.player)), out: Tip[] = [];
+  for (const q of view.briefs) {
+    const m = q.analystMen.find((x) => !recent.has(x.id));
+    if (m) { recent.add(m.id); out.push({ date, player: m.id, why: `The numbers say ${m.analyst!.step.toLowerCase()} for ${m.position}.` }); }
+  }
+  return out;
 }

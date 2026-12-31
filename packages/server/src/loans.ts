@@ -3,7 +3,7 @@ import { ageAt, billOf, clubSees, DEAL, daysBetween, giveBack, growsBy, KEEP, le
 import { createRng } from '@bl/shared';
 import { allMen, arrive, BROTHERS, cash, dayName, gotFrom, justMoved, type Letter, type Man, manOf, openNow, priceOf, seasonOf, seatOf, type Strength, thought, waits } from './buying.ts';
 import { eyesOf, levelFor } from './staff.ts';
-import type { LoanView, SwapMan } from './protocol.ts';
+import type { LoanBuy, LoanView, SwapMan } from './protocol.ts';
 import { going, needed } from './selling.ts';
 import type { Bid, Deal, Offer, Seat, State } from './store.ts';
 
@@ -43,8 +43,23 @@ export function loanForm(s: State, me: Seat, man: Man): { closed?: string; ends:
 export function borrow(s: State, me: Seat, o: Offer, man: Man, date: string): Deal {
   const mine = s.purses.get(me.club)!, theirs = s.purses.get(man.club!.id)!, { own, x } = man, from = man.club!.id;
   s.purses.set(me.club, { ...mine, money: mine.money - o.fee }); s.purses.set(from, { ...theirs, money: theirs.money + o.fee });
-  const p = lend(s.world, s.seasons, s.contracts, { p: man.p, own }, from, me.club, o.loan!, date);
+  const p = lend(s.world, s.seasons, s.contracts, { p: man.p, own }, from, me.club, o.loan!, date, o.buy);
   return { p, from, x, own, to: me.club, fee: o.fee, date };
+}
+/** Complete a previously agreed loan purchase while the player is at the borrowing club. */
+function purchaseLoan(s: State, man: Man, date: string, buy: LoanBuy): Deal {
+  const contract = s.contracts.get(man.p.id)!, loan = contract.loan!, from = loan.from, at = man.club!.id, buyer = s.purses.get(at)!, seller = s.purses.get(from)!;
+  s.purses.set(at, { ...buyer, money: buyer.money - buy.fee }); s.purses.set(from, { ...seller, money: seller.money + buy.fee });
+  const { loan: _loan, ...permanent } = contract; s.contracts.set(man.p.id, permanent);
+  return { p: man.p, from, x: seasonOf(s, from), own: man.own, to: at, fee: buy.fee, date };
+}
+/** Exercise the buyer's optional purchase clause. */
+export function buyLoan(s: State, me: Seat, id: number): string | { deals: Deal[]; text: string } {
+  const man = manOf(s, id), buy = s.contracts.get(id)?.loan?.buy;
+  if (!man || man.club?.id !== me.club) return 'He is not on loan to your club';
+  if (!buy || buy.kind !== 'option') return 'There is no optional purchase clause for him';
+  const deal = purchaseLoan(s, man, s.today, buy);
+  return { deals: [deal], text: `You have bought ${man.p.name} for ${cash(buy.fee)}.` };
 }
 /* ---- lending ---- */
 /** Why he can't go on loan */
@@ -89,6 +104,7 @@ const january = (s: State): boolean => openNow(s) && s.today.slice(5, 7) === '01
 export function recall(s: State, me: Seat, id: number): string | { deals: Deal[]; text: string; letters: Letter[] } {
   const man = manOf(s, id), loan = s.contracts.get(id)?.loan;
   if (!man || loan?.from !== me.club) return 'He is not out on loan';
+  if (loan.buy?.kind === 'obligation') return 'He cannot be recalled: the loan includes an agreed purchase obligation';
   if (!january(s)) return 'You can call him back in the January window only';
   const at = seatOf(s, man.club!.id);
   return { deals: [home(s, man, s.today)], text: `${man.p.name} is back.`, letters: at ? [{ to: at.id, subject: `${me.name} calls ${man.p.name} back`, body: 'In January the owner of a man on loan can do that.', link: 'deals' }] : [] };
@@ -102,10 +118,17 @@ export function loansOn(s: State, date: string): { deals: Deal[]; letters: Lette
   for (const id of [...s.contracts].filter(([, c]) => c.loan).map(([id]) => id).sort((a, b) => a - b)) {
     const man = manOf(s, id)!, { loan } = s.contracts.get(id)!, { p } = man, at = man.club!, owner = seatOf(s, loan!.from), here = seatOf(s, at.id), { apps, of } = doing(s, man), tell = (to: Seat | undefined, subject: string, body: string, link = 'deals') => { if (to) out.letters.push({ to: to.id, subject, body, link }); };
     if (day === '07-01') {
-      out.deals.push(home(s, man, date));
-      tell(owner, `${p.name} is back`, `He played ${apps} of ${of} matches for ${at.name}.${growsBy(p, s.world.year) ? (man.own.apps >= 15 ? ' All that football helps him grow this summer.' : man.own.apps < 5 ? ' He has hardly played, so he grows less this summer.' : '') : ''}`, `player/${p.id}`);
-      tell(here, `${p.name} has gone home`, `His loan is over, and he is back at ${nameOf(s, loan!.from)}.`);
+      if (loan!.buy?.kind === 'obligation') {
+        const deal = purchaseLoan(s, man, date, loan!.buy); out.deals.push(deal);
+        tell(owner, `${p.name} has been bought`, `${at.name} have completed the agreed purchase for ${cash(loan!.buy.fee)}.`, `player/${p.id}`);
+        tell(here, `${p.name} has joined permanently`, `His loan purchase is complete. The fee was ${cash(loan!.buy.fee)}.`, `player/${p.id}`);
+      } else {
+        out.deals.push(home(s, man, date));
+        tell(owner, `${p.name} is back`, `He played ${apps} of ${of} matches for ${at.name}.${growsBy(p, s.world.year) ? (man.own.apps >= 15 ? ' All that football helps him grow this summer.' : man.own.apps < 5 ? ' He has hardly played, so he grows less this summer.' : '') : ''}`, `player/${p.id}`);
+        tell(here, `${p.name} has gone home`, `His loan is over, and he is back at ${nameOf(s, loan!.from)}.`);
+      }
     } else if (!owner && day === '01-01') {
+      if (loan!.buy?.kind === 'obligation') continue;
       const y = seasonOf(s, loan!.from), club = y.clubs.get(loan!.from)!;
       if (placeIn(club, y, p, shownOf(p, man.own.memory)).place > 0 || createRng(`recall/${s.world.seed}/${date}/${p.id}`).next() >= LOAN.recall) continue;
       out.deals.push(home(s, man, date)); tell(here, `${club.name} call ${p.name} back`, 'They need him themselves now. In January the owner of a man on loan can do that.');
@@ -115,7 +138,7 @@ export function loansOn(s: State, date: string): { deals: Deal[]; letters: Lette
 }
 /** Who is out on loan, and who is here on loan */
 export function loansOf(s: State, me: Seat): LoanView[] {
-  return [...lentBy(s, me.club), ...borrowed(s, me.club)].map((man) => { const { p, own, club } = man, c = s.contracts.get(p.id)!, l = c.loan!, mine = l.from === me.club, { apps, of } = doing(s, man); return { id: p.id, name: p.name, look: s.looks.get(p.id)!, position: p.position, age: ageAt(p, s.world.year), ...levelFor(s, me, man), mine, club: mine ? club!.id : l.from, since: l.since, until: until(s), pays: mine ? c.wage - Math.round(c.wage * l.share) : Math.round(c.wage * l.share), apps, of, goals: own.goals, rating: own.apps ? Math.round((own.ratings / own.apps) * 100) / 100 : 0, back: mine && january(s) }; });
+  return [...lentBy(s, me.club), ...borrowed(s, me.club)].map((man) => { const { p, own, club } = man, c = s.contracts.get(p.id)!, l = c.loan!, mine = l.from === me.club, { apps, of } = doing(s, man); return { id: p.id, name: p.name, look: s.looks.get(p.id)!, position: p.position, age: ageAt(p, s.world.year), ...levelFor(s, me, man), mine, club: mine ? club!.id : l.from, since: l.since, until: until(s), pays: mine ? c.wage - Math.round(c.wage * l.share) : Math.round(c.wage * l.share), apps, of, goals: own.goals, rating: own.apps ? Math.round((own.ratings / own.apps) * 100) / 100 : 0, ...(l.buy && { buy: l.buy }), back: mine && january(s) }; });
 }
 /* ---- swaps ---- */
 /** What a club gives for one of his men, or why it does not take him. `without`: men who would leave that club in the same deal. */

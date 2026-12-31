@@ -56,7 +56,7 @@ function Terms({ job, person, from, asks, most, open, years: many, done }: { job
     <div className="row"><button className="go" disabled={busy || w === undefined || over}>Offer {w === undefined ? '' : cash(w)}</button><span className={`small ${over ? 'down' : 'soft'}`}>{most ? `Your budget allows ${cash(most)} for this post.` : 'Your budget allows nobody for this post now.'}</span></div>
   </form>;
 }
-const Past = ({ p }: { p: Pick<PersonView, 'past'> }) => <dd>{p.past.map((c, i) => <span key={i} className="row"><Club id={c.club} />{' '}<span className="soft small num">{plural(c.years, 'year')}{i ? ' before that' : ''}</span></span>)}</dd>;
+const Past = ({ p }: { p: Pick<PersonView, 'past'> }) => <dd>{p.past.map((c, i) => <span key={i} className="row"><Club id={c.club} />{' '}<span className="soft small num past-years">{plural(c.years, 'year')}{i ? ' before that' : ''}</span></span>)}</dd>;
 const says = (m: StaffPage['moves'][number]): string => { const club = clubOf(m.club).name, job = JOB_NAME[m.job].toLowerCase(), was = m.from === undefined ? '' : clubOf(m.from).name; return m.what === 'taken' ? `${club} took ${m.name}, ${job}, from ${was}` : m.what === 'head' ? `${m.name} is head coach of ${club}${was ? `, and was assistant coach of ${was}` : ''}` : `${club} ${{ hired: 'hired', sacked: 'let go of', left: 'lost' }[m.what]} ${m.name}, ${job}`; };
 const shortName = (n: string): string => n.slice(n.indexOf(' ') + 1);
 let last: StaffJob = 'assistant', from: StaffJob | 'all' = 'all', where: 'free' | 'club' = 'free';

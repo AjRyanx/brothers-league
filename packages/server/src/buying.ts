@@ -5,7 +5,7 @@ import { partnerIn, clings, coachOf, isLoyal,
   type Abroad, arrivals, clubSees, giantOf, KINDS_ABROAD, kindAbroad, remaining, WORLD_MARKET,
 } from '@bl/engine';
 import { createRng, type Player } from '@bl/shared';
-import type { DealForm, DealsView, OfferView, Price, SwapMan } from './protocol.ts';
+import type { DealForm, DealsView, LoanBuy, OfferView, Price, SwapMan } from './protocol.ts';
 import { askLoan, borrow, loanForm, loansOf, loanText, noLoan, paid, swapFor, swapMen, toLend, tooFew } from './loans.ts';
 import { bidsOf, clauseTerms, listOf } from './selling.ts';
 import { creditFor, debtFrom, embargo, stepOf, tooDear } from './debt.ts';
@@ -125,7 +125,7 @@ export function closedFor(s: State, me: Seat, man: Man): string | undefined {
   if (roomOf(s, me, man.p.id).squad >= DEAL.squad) return `You have ${DEAL.squad} men, counting your open offers and those out on loan. That is the most a club can have.`;
   return undefined;
 }
-const viewOf = (s: State, o: Offer): OfferView => ({ ...(o.club !== undefined && ((h) => h && { brother: h.name })(seatOf(s, o.club))), pays: o.pays, id: o.id, player: o.player, name: o.name, ...(o.club !== undefined && { club: o.club }), made: o.made, fee: o.fee, wage: o.wage, ends: o.ends, clause: o.clause, summer: o.summer, loan: o.loan, gets: o.gets, ...(o.give && { give: o.give.map((id) => ({ id, name: manOf(s, id)?.p.name ?? 'A player' })) }), ...(o.also && { also: { id: o.also.player, name: manOf(s, o.also.player)?.p.name ?? 'A player' } }), state: o.state, text: o.text, answered: o.answered, look: s.looks.get(o.player), position: manOf(s, o.player)?.p.position });
+const viewOf = (s: State, o: Offer): OfferView => ({ ...(o.club !== undefined && ((h) => h && { brother: h.name })(seatOf(s, o.club))), pays: o.pays, id: o.id, player: o.player, name: o.name, ...(o.club !== undefined && { club: o.club }), made: o.made, fee: o.fee, wage: o.wage, ends: o.ends, clause: o.clause, summer: o.summer, loan: o.loan, buy: o.buy, gets: o.gets, ...(o.give && { give: o.give.map((id) => ({ id, name: manOf(s, id)?.p.name ?? 'A player' })) }), ...(o.also && { also: { id: o.also.player, name: manOf(s, o.also.player)?.p.name ?? 'A player' } }), state: o.state, text: o.text, answered: o.answered, look: s.looks.get(o.player), position: manOf(s, o.player)?.p.position });
 export function formFor(s: State, me: Seat, man: Man, strong: Strength, promised = !!s.settings.places?.[me.id]?.[man.p.id]): DealForm {
   const { p, own, club } = man, price = priceOf(s, man, false), mind = mindAt(s, me, man, strong, promised), room = roomOf(s, me, p.id), age = ageAt(p, s.world.year), shown = shownOf(p, own.memory), [lo, hi] = outlook(s.world.seed, p, own.memory, age), mine = me.offers.filter((o) => o.player === p.id), owner = club && club.id !== me.club ? seatOf(s, club.id) : undefined;
   const guess = estimate(s, me, man), open = mine.find(waits), last = mine.findLast((o) => !waits(o) && o.state !== 'back'), named = owner && last?.state === 'price' && !last.loan && !last.give && !last.also ? last.named : undefined;
@@ -151,11 +151,12 @@ function estimate(s: State, me: Seat, { p, own }: Man): { risk?: string } {
   return { ...(r && { risk: `${conditionName[r.condition]}: ${r.text}` }) };
 }
 /** Puts an offer down. Gives what is wrong with it, or the offer, and the one it replaces. */
-export function offer(s: State, me: Seat, a: { player: number; fee: number; wage: number; ends: string; clause?: boolean; summer?: boolean; loan?: number; give?: number[]; also?: number }, strong: Strength): string | { made: Offer; old?: Offer } {
+export function offer(s: State, me: Seat, a: { player: number; fee: number; wage: number; ends: string; clause?: boolean; summer?: boolean; loan?: number; buy?: { kind: 'option' | 'obligation'; fee?: number; percent?: number }; give?: number[]; also?: number }, strong: Strength): string | { made: Offer; old?: Offer } {
   const man = manOf(s, a.player);
   if (!man) return 'That player is not here any more';
   const owner = man.club && seatOf(s, man.club.id), give = a.give ?? [], extra = a.also === undefined ? undefined : manOf(s, a.also);
-  if (a.loan !== undefined) return askFor(s, me, man, a.loan, a.fee, strong);
+  if (a.loan !== undefined) return askFor(s, me, man, a.loan, a.fee, a.buy, strong);
+  if (a.buy) return 'A purchase clause can only be part of a loan';
   if (give.length || a.also !== undefined) {
     if (a.summer || !man.club) return 'Players can only be exchanged with a club, now';
     if (give.length > LOAN.men || new Set(give).size < give.length) return `At most ${LOAN.men} of your men`;
@@ -199,11 +200,21 @@ export function oneSided(s: State, fee: number, gets: number, give: readonly num
   return Math.min(mine, his) < Math.max(mine, his) * BROTHERS.fair ? `That would be one-sided: worth ${cash(mine)} against ${cash(his)}. Between brothers neither side may get less than 60% of what it gives. The host can turn this rule off.` : undefined;
 }
 /** Asks to borrow him, paying a share of his wage */
-function askFor(s: State, me: Seat, man: Man, share: number, fee: number, strong: Strength): string | { made: Offer; old?: Offer } {
+function askFor(s: State, me: Seat, man: Man, share: number, fee: number, purchase: { kind: 'option' | 'obligation'; fee?: number; percent?: number } | undefined, strong: Strength): string | { made: Offer; old?: Offer } {
   const closed = closedFor(s, me, man) ?? noLoan(s, me, man, man.p.id), room = roomOf(s, me, man.p.id), c = s.contracts.get(man.p.id)!, wage = Math.round(c.wage * share), mind = mindAt(s, me, man, strong);
   if (closed) return closed;
-  if (!LOAN.shares.includes(share)) return 'You can pay all, three quarters or half of his wage';
+  if (!LOAN.shares.includes(share)) return 'Choose 25%, 50%, 75% or all of his wage';
   if (!Number.isSafeInteger(fee) || fee < 0) return 'Offer whole amounts of money';
+  let buy: LoanBuy | undefined;
+  if (purchase) {
+    if (!['option', 'obligation'].includes(purchase.kind)) return 'Choose a buy option or a buy obligation';
+    const percent = purchase.percent;
+    if (percent !== undefined && (!Number.isSafeInteger(percent) || percent < 1 || percent > 100)) return 'Use a purchase price between 1% and 100% of his asking price';
+    const price = purchase.fee ?? (percent === undefined ? undefined : Math.round(priceOf(s, man, false).price * percent / 100));
+    if (price === undefined || !Number.isSafeInteger(price) || price <= 0) return 'Write a whole purchase price';
+    if (price > creditFor(s, me, man.p.id)) return tooDear(s, me, man.p.id);
+    buy = { kind: purchase.kind, fee: price, ...(percent !== undefined && { percent }) };
+  }
   if (fee > creditFor(s, me, man.p.id)) return tooDear(s, me, man.p.id);
   if (wage > room.wages) return `You only have ${cash(Math.max(0, room.wages))} a month left for wages`;
   if (!mind.comes) return `${man.p.name} doesn’t want to join you. ${mind.against.map((k) => AGAINST[k]).join(' ')}`.trim();
@@ -211,7 +222,7 @@ function askFor(s: State, me: Seat, man: Man, share: number, fee: number, strong
   if (seatOf(s, man.club!.id) && !s.settings.free && Math.min(fee, usual) < Math.max(fee, usual) * BROTHERS.fair) return `That would be one-sided. For this loan about ${cash(usual)} is usual, and neither side may get less than 60% of what it gives. The host can turn this rule off.`;
   const old = me.offers.find((o) => o.player === man.p.id && waits(o));
   if (old) old.state = 'back';
-  const made: Offer = { id: nextOffer(s), player: man.p.id, club: man.club!.id, made: s.today, fee, wage, ends: loanEnds(s.today), state: 'open', ask: askLoan(s, man, share), wants: wage, name: man.p.name, loan: share };
+  const made: Offer = { id: nextOffer(s), player: man.p.id, club: man.club!.id, made: s.today, fee, wage, ends: loanEnds(s.today), state: 'open', ask: askLoan(s, man, share), wants: wage, name: man.p.name, loan: share, ...(buy && { buy }) };
   me.offers.push(made);
   return { made, old };
 }
