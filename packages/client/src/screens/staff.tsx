@@ -118,6 +118,25 @@ export function Staff({ job, tab = 'people', money }: { job?: StaffJob; tab?: 'p
     </Card> : gap && <Card className="one9" title={JOB_NAME[open]}><p>{DOES[open]}</p><p>Nobody has this post. {gap.by} covers it, but not as well as somebody who knows the work.</p><div className="row end9"><button className="go" onClick={() => find(open)}>Find somebody</button></div></Card>}
   </div>;
 }
+
+/** Read-only Scout and Analyst profiles for the Scouting screen. Staff remains the place for all staff actions. */
+export function StaffProfiles() {
+  const home = useApp().home!, club = clubOf(home.manager.club), [d, setD] = useState<StaffPage>();
+  useEffect(() => { let on = true; call('staff').then((x) => { if (on) setD(x); }).catch(fail); return () => { on = false; }; }, [home]);
+  if (!d) return null;
+  const people = d.people.filter((p) => p.job === 'scout' || p.job === 'analyst');
+  const face = (p: PersonView) => <Face who={{ id: 7100 + JOBS.indexOf(p.job), look: p.look, age: p.age, g: p.g }} size={52} clothes="tracksuit" colours={club.colours} />;
+  return <Card title="Scout and analyst" side={<button className="link" onClick={() => go({ at: 'staff', job: 'scout' })}>Staff: hiring and replacement</button>}>
+    <div className="people9">{people.map((p) => <section className="one9" key={p.job}>
+      <div className="top9">{face(p)}<div><span className="soft">{JOB_NAME[p.job]}</span><h3>{p.name}</h3><span className="soft small">{p.age} years, {p.nationality}</span></div></div>
+      {p.attrs && <div className="attrs one">{p.attrs.map(([name, v]) => <div key={name} className="attr"><span>{name}</span><b className="num" data-tier={v >= 80 ? 4 : v >= 70 ? 3 : v >= 55 ? 2 : 1}>{v}</b></div>)}</div>}
+      <p>{recordOf(p, d)}</p>
+      <dl className="facts9"><dt>Before</dt><Past p={p} /><dt>Contract</dt><dd className="num">{cash(p.wage)} a year, until {date(p.ends, true)}</dd></dl>
+      {!!p.men?.length && <ul className="men9">{p.men.map((m) => <li key={m.id}><b className="small">{m.position}</b><span className="name">{m.name}</span>{m.ovr !== undefined ? <Ovr v={m.ovr} /> : <span className="soft small">new</span>}<span className="small num">{m.change !== undefined ? p.early ? null : Math.abs(m.change) < d.step ? <span className="soft">same</span> : <Diff v={m.change} /> : m.apps ? plural(m.apps, 'match', 'matches') : <span className="soft">not yet</span>}</span></li>)}</ul>}
+      {!!p.said?.length && <ul className="men9 said9">{p.said.map((c) => <li key={c.id}><b className="small">{c.position}</b><span className="name">{c.name}</span><Bars t={c.said} guess /><span><Bars t={c.found} /></span></li>)}</ul>}
+    </section>)}</div>
+  </Card>;
+}
 /** Where the manager decides about it */
 const WHERE: Record<StaffJob, readonly [string, () => void]> = { assistant: ['Your team', () => go({ at: 'team' })], attack: ['Change training', () => go({ at: 'staff', tab: 'training', job: 'attack' })], defence: ['Change training', () => go({ at: 'staff', tab: 'training', job: 'defence' })], keepers: ['Change training', () => go({ at: 'staff', tab: 'training', job: 'keepers' })], youth: ['Change training', () => go({ at: 'staff', tab: 'training', job: 'youth' })], head: ['Your academy', () => go({ at: 'mine', tab: 'academy' })], physio: ['Your squad', () => go({ at: 'squad' })], scout: ['Recruitment', () => go({ at: 'transfers', tab: 'recruit' })], analyst: ['Recruitment', () => go({ at: 'transfers', tab: 'recruit' })] };
 const Sitter9 = ({ m, size, own }: { m: DoingView['men'][number]; size: number; own: number }) => { const { kits } = clubOf(m.club ?? own); return <Face who={m} size={size} clothes={m.position === 'GK' ? kits.keeper : kits.home} />; };

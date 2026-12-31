@@ -117,7 +117,7 @@ export function PlayerPanel({ id, own, club, close }: { id: number; own: boolean
     {at === 'past' && <>
     {p.levels.length > 1 && <Line levels={p.levels} />}
     {p.career.length > 0 && <><h3>Seasons before</h3><table className="career"><thead><tr><th>Season</th><th>Club</th>{p.attributes && <th>Level</th>}<th className="r">Apps</th><th className="r">Goals</th><th className="r">Rating</th></tr></thead><tbody>{p.career.map((s) => <tr key={`${s.year}/${s.club}`}><td className="num">{seasonName(s.year)}</td><td><Badge club={clubOf(s.club)} size={18} /></td>{s.ovr !== undefined && <td><Ovr v={s.ovr} title="At the end of that season" /></td>}<td className="r num">{s.apps}</td><td className="r num" title={plural(s.assists, 'assist')}>{s.goals}</td><td className="r num">{s.apps ? s.rating.toFixed(1) : '–'}</td></tr>)}</tbody></table></>}</>}</div>
-    <div className="acts">{!own && p.loan === undefined && !home.handed && <button className="go" onClick={() => setOffer(true)}>Make an offer</button>}{own && p.loan === undefined && !home.handed && home.window !== undefined && <button className="go" onClick={() => setOffer(true)}>Contract and sale</button>}{own && <button className="go" onClick={() => go({ at: 'team', player: id })}>See him in the team</button>}</div>
+    <div className="acts">{!own && !home.handed && <button className="bt" disabled={!p.userWatched && p.userWatchPlaces === 0} onClick={() => call('watchPlayer', { player: id, on: !p.userWatched }).then(() => call('player', { id })).then(setP).catch(fail)}>{p.userWatched ? 'Remove from watch list' : 'Watch him'}</button>}{!home.handed && <button className="bt star" aria-pressed={p.shortlisted} onClick={() => call('star', { player: id, on: !p.shortlisted }).then(() => call('player', { id })).then(setP).catch(fail)}>{p.shortlisted ? '★ Shortlisted' : '☆ Shortlist'}</button>}{!own && p.loan === undefined && !home.handed && <button className="go" onClick={() => setOffer(true)}>Make an offer</button>}{own && p.loan === undefined && !home.handed && home.window !== undefined && <button className="go" onClick={() => setOffer(true)}>Contract and sale</button>}{own && <button className="go" onClick={() => go({ at: 'team', player: id })}>See him in the team</button>}</div>
     {!own && offer && <OfferForm id={id} shut={() => setOffer(false)} />}{own && offer && <KeepDrawer id={id} shut={() => setOffer(false)} />}
   </aside>;
 }
@@ -149,17 +149,12 @@ function Range({ p }: { p: PlayerCard }) {
     <dl className="facts num"><div><dt>Now</dt><dd><Ovr v={p.ovr} /></dd></div><div><dt><i className="seen" />Best so far</dt><dd><Ovr v={p.best} title="" /></dd></div><div><dt><i className="limit" />Could reach</dt><dd><Bars t={tierOf(least)} to={tierOf(most)} title="A rough idea" /></dd></div></dl>
   </>;
 }
-/** Sends the scout to him, a match a week */
-function Follow({ id, f }: { id: number; f: NonNullable<PlayerCard['follow']> }) {
-  const [on, setOn] = useState(f.on), handed = !!useApp().home!.handed, room = f.room + Number(f.on) - Number(on), put = () => { setOn(!on); call('follow', { player: id, on: !on }).then(() => refresh()).catch((e) => { setOn(on); fail(e); }); };
-  return <p className="row small follow"><button className="bt" aria-pressed={on} disabled={handed || (!on && room < 1)} onClick={put}>{on ? 'Stop following him' : 'Let the scout follow him'}</button><span className="soft">{on ? 'He is sure after about ten days.' : room < 1 ? 'He already follows five men.' : 'Fairly sure in a few days.'}</span></p>;
-}
 /** What your two men think of somebody you don't know */
 function Staff({ p }: { p: PlayerCard }) {
   const q = p.staff; if (!q) return null;
   const row = (who: string, by: string, o: Opinion) => <li><p><b>{who}</b> <Said o={o} /></p><p>{o.says}</p><p className="soft small">{by}</p></li>, apart = q.analyst && Math.abs(RUNGS.indexOf(q.analyst.step) - RUNGS.indexOf(q.scout.step)) > 1;
   return <section className="staff1">{q.settles ? <p className="note1 small">He is new here. After {plural(q.settles, 'more match', 'more matches')} you will know exactly what he can do.</p> : <><p><Word v={p.view} /> <span className="soft small">{apart ? 'Your two men disagree.' : `They are ${SURE[p.view.sure]}.`}</span></p>{p.advice && <p className="small">{p.advice.why} <span className="soft">Risk: {p.advice.risk}{p.view.could ? ' He could still get better.' : ''}</span></p>}</>}
-    <ul>{q.analyst ? row('Your analyst', `From ${plural(q.analyst.seen, 'match', 'matches')} of numbers`, q.analyst) : <li><p><b>Your analyst</b></p><p className="soft">{p.abroad ? 'He gets no numbers from abroad, so only your scout can judge him.' : 'He has no numbers of him yet.'}</p></li>}{row('Your scout', q.scout.seen ? `Has watched him ${q.scout.seen === 1 ? 'once' : `${q.scout.seen} times`}` : 'Has never watched him', q.scout)}</ul>{p.follow && <Follow key={p.id} id={p.id} f={p.follow} />}</section>;
+    <ul>{q.analyst ? row('Your analyst', `From ${plural(q.analyst.seen, 'match', 'matches')} of numbers`, q.analyst) : <li><p><b>Your analyst</b></p><p className="soft">{p.abroad ? 'He gets no numbers from abroad, so only your scout can judge him.' : 'He has no numbers of him yet.'}</p></li>}{row('Your scout', q.scout.seen ? `Has watched him ${q.scout.seen === 1 ? 'once' : `${q.scout.seen} times`}` : 'Has never watched him', q.scout)}</ul></section>;
 }
 /** Where a wide man goes with the ball: the thick arrow is what he likes best. The goal is at the top. */
 function Ways({ p }: { p: PlayerCard }) {

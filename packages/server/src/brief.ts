@@ -1,13 +1,16 @@
 /** The brief: a manager says where he wants a man, and his scout brings five who suit how the team plays. Plan: Recruitment Clarity (v2), step 1. */
-import { ageAt, billOf, daysBetween, himself, likesKind, partnerIn, PROFILE, shownOf, slotsOf, type RoleId } from '@bl/engine';
+import { ageAt, billOf, daysBetween, himself, likesKind, partnerIn, shownOf, slotsOf, windowOn, type RoleId } from '@bl/engine';
 import { createRng, type Player, type Position } from '@bl/shared';
 import { waits, asideOf, manOf, type Man, mindAt, priceOf, seasonOf, type Strength } from './buying.ts';
 import type { BriefAsk, BriefMan, BriefView, Judged } from './protocol.ts';
 import { eyesOf, forLater, habits, judgeOf, looksIn, ownLevel, staffOn, viewOn, weeksOn } from './staff.ts';
 import type { Tip, Seat, State } from './store.ts';
+import { SCOUT_FOLLOWS } from './recruit.ts';
 
 const MOST = 3, FIVE = 5, /** a list is made anew after so many days */ FRESH = 7;
 const DEFAULT: BriefAsk[] = [{ at: 'weak1' }, { at: 'weak2' }, { at: 'weak3' }];
+// Window focus: when briefs are partially set, remaining positions filled with weakest
+// to always total MOST. Positions from base formation only.
 const RUNG = { star: 0, starter: 1, squad: 2, backup: 3, not: 4 } as const;
 
 export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk[]): BriefView {
@@ -19,10 +22,18 @@ export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk
 
   const had = s.settings.briefs?.[me.id] ?? [];
   const num = (v: unknown): number | undefined => (Number(v) > 0 ? Number(v) : undefined);
-  const asked: BriefAsk[] = (change ?? (had.length ? had : DEFAULT)).slice(0, MOST).map((b) => {
-    const at = /^(weak[123]|any)$/.test(String(b.at)) || positions.includes(b.at as Position) ? String(b.at) : 'weak1', price = num(b.price), wage = num(b.wage), age = num(b.age);
-    return { at, ...(price && { price }), ...(wage && { wage }), ...(age && { age }), ...((b.where === 'home' || b.where === 'abroad') && { where: b.where }) };
-  });
+  const asked: BriefAsk[] = (() => {
+    let src = change ?? (had.length ? had : DEFAULT);
+    // ensure exactly MOST positions: fill with weakest if fewer than MOST
+    while (src.length < MOST) {
+      const i = src.length;
+      src.push({ at: `weak${i + 1}` });
+    }
+    return src.slice(0, MOST).map((b) => {
+      const at = /^(weak[123]|any)$/.test(String(b.at)) || positions.includes(b.at as Position) ? String(b.at) : 'weak1', price = num(b.price), wage = num(b.wage), age = num(b.age);
+      return { at, ...(price && { price }), ...(wage && { wage }), ...(age && { age }), ...((b.where === 'home' || b.where === 'abroad') && { where: b.where }) };
+    });
+  })();
 
   const men: Man[] = [...x.clubs.values(), ...s.seasons.filter((q) => q !== x).flatMap((q) => [...q.clubs.values()])].filter((c) => c.id !== me.club).flatMap((c) => c.squad.map((p) => manOf(s, p.id)!)).concat([...s.free.values()])
     .filter((m) => s.contracts.get(m.p.id)?.loan?.from !== me.club);
@@ -41,12 +52,13 @@ export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk
       const price = priceOf(s, m, false); if (price.price > most || price.wants > pay) { dear++; return []; }
       return [{ m, at, age, price, fit, later, score: (later ? 0.5 - RUNG[view.could!] : 1 - RUNG[view.step]) * 3 + fit.v * 2 + view.sure * 0.5 - (price.price / Math.max(1, most)) - price.wants / Math.max(1, pay) }];
     }).sort((a, c) => c.score - a.score || a.m.p.id - c.m.p.id);
+    const observed = all.filter((q) => habits(s, me, q.m, eyes) || q.later);
     const comes = (m: Man) => mindAt(s, me, m, strong).comes;
     let picked: typeof all;
-    if (same) picked = old.men.flatMap((id) => all.filter((q) => q.m.p.id === id));
+    if (same) picked = old.men.flatMap((id) => observed.filter((q) => q.m.p.id === id));
     else {
       // five to choose between: the best two, then the cheapest and the youngest worth having, then the next best
-      const willing = all.slice(0, 60).filter((q) => comes(q.m)), cheap = [...willing].sort((a, c) => a.price.price - c.price.price), young = b.where === 'abroad' ? willing.filter((q) => q.later) : [...willing].sort((a, c) => a.age - c.age);
+      const willing = observed.slice(0, 60).filter((q) => comes(q.m)), cheap = [...willing].sort((a, c) => a.price.price - c.price.price), young = b.where === 'abroad' ? willing.filter((q) => q.later) : [...willing].sort((a, c) => a.age - c.age);
       const some = new Set<(typeof all)[number]>(willing.slice(0, 2));
       for (const list of b.where === 'abroad' ? [young, young, cheap] : [cheap, young]) { const q = list.find((q) => !some.has(q)); if (q) some.add(q); }
       for (const q of willing) { if (some.size >= FIVE) break; some.add(q); }
@@ -54,27 +66,32 @@ export function briefFor(s: State, me: Seat, strong: Strength, change?: BriefAsk
     }
     for (const q of picked) taken.add(q.m.p.id);
     // behind the five stands the analyst's long list: the quicker the scout, the longer
-    const long = all.filter((q) => !picked.includes(q)).slice(0, 10 + Math.round(10 * sense.attrs!.speed!));
+    const long = all.filter((q) => !observed.includes(q)).slice(0, 10 + Math.round(10 * sense.attrs!.speed!));
     return { b, picked, long, dear };
   });
 
   // he has had a look at everybody he names, and says what he thinks after it
   const looked = ((s.settings.looked ??= {})[me.id] ??= []); for (const q of made.flatMap((r) => r.picked)) if (!looked.includes(q.m.p.id)) looked.push(q.m.p.id);
   (s.settings.briefs ??= {})[me.id] = made.map(({ b, picked, long }, i) => ({ ...b, long: long.map((q) => q.m.p.id), made: had[i] && had[i].at === b.at && had[i].men.join() === picked.map((q) => q.m.p.id).join() ? had[i].made : s.today, men: picked.map((q) => q.m.p.id) }));
-  watch(s, me, made.map((r) => [...r.picked, ...r.long].map((q) => q.m.p.id)));
-  const watching = new Set((s.settings.watching?.[me.id] ?? []).map((f) => f.player)), after = eyesOf(s, me), followed = new Set((s.settings.follows?.[me.id] ?? []).map((f) => f.player));
-  return { positions, weakest, room, places: Math.max(0, PROFILE.follows - followed.size), briefs: made.map(({ b, picked, long, dear }) => ({ ...b, dear, heard: long.map(({ m, age, price }) => ({ id: m.p.id, name: m.p.name, position: m.p.position, age, price: price.price })), men: picked.map(({ m, at, age, price, fit }): BriefMan => {
+  const scoutLists = made.map((r) => [...r.picked, ...r.long].map((q) => q.m.p.id));
+  if (!windowOn(s.today)) {
+    const broad = positions.map((at) => men.filter((m) => m.p.position === at || (m.p.learned[at] ?? 0) >= 0.9).sort((a, b) => a.p.id - b.p.id).map((m) => m.p.id));
+    scoutLists.push(...broad);
+  }
+  watch(s, me, scoutLists);
+  const watching = new Set((s.settings.watching?.[me.id] ?? []).map((f) => f.player)), after = eyesOf(s, me), followed = new Set((s.settings.follows?.[me.id] ?? []).map((f) => f.player)), starred = new Set(s.settings.shortlisted?.[me.id] ?? []), userWatched = new Set(s.settings.userWatched?.[me.id] ?? []);
+  return { positions, weakest, room, places: Math.max(0, SCOUT_FOLLOWS - new Set([...followed, ...watching]).size), userPlaces: Math.max(0, 5 - userWatched.size), briefs: made.map(({ b, picked, long, dear }) => ({ ...b, dear, heard: long.map(({ m, age, price }) => ({ id: m.p.id, name: m.p.name, position: m.p.position, age, price: price.price })), ...(!picked.length && { rationale: dear ? `${dear} players fit, but their price or wage is over this brief's limit.` : long.length ? `The scout has heard of ${long.length} possible players, but has not watched them enough to recommend them yet.` : 'The scout found no available players who fit this position, age, and affordability brief.' }), men: picked.map(({ m, at, age, price, fit }): BriefMan => {
     const view = viewOn(s, me, m, after), { why, risk } = advice(s, me, m, view, fit, room, after, b.where === 'abroad');
-    return { id: m.p.id, name: m.p.name, position: m.p.position, age, ...(m.club && { club: m.club.id }), ...(m.abroad && { abroad: m.abroad.country }), view, price: price.price, wants: price.wants, suits: fit.v >= 0.4 ? 'yes' : 'partly', why, risk, followed: followed.has(m.p.id), stage: habits(s, me, m, after) ? 'known' : 'watched', watching: watching.has(m.p.id) };
+    return { id: m.p.id, name: m.p.name, position: m.p.position, age, ...(m.club && { club: m.club.id }), ...(m.abroad && { abroad: m.abroad.country }), view, price: price.price, wants: price.wants, suits: fit.v >= 0.4 ? 'yes' : 'partly', why, risk, followed: followed.has(m.p.id), starred: starred.has(m.p.id), userWatched: userWatched.has(m.p.id), stage: habits(s, me, m, after) ? 'known' : 'watched', watching: watching.has(m.p.id) };
   }) })) };
 }
 
 /** The scout's week: the places you don't use yourself he fills from his lists, the five of each brief first. Once he knows a man he moves on. */
 function watch(s: State, me: Seat, lists: number[][]): void {
-  const told = new Set((s.settings.follows?.[me.id] ?? []).map((f) => f.player)), had = s.settings.watching?.[me.id] ?? [], seen = ((s.settings.watched ??= {})[me.id] ??= {});
+  const told = new Set([...(s.settings.follows?.[me.id] ?? []).map((f) => f.player), ...(s.settings.userWatched?.[me.id] ?? [])]), had = s.settings.watching?.[me.id] ?? [], seen = ((s.settings.watched ??= {})[me.id] ??= {});
   // the best of each brief in turn
   const order = Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => (l[i] === undefined ? [] : [l[i]]))).flat();
-  const known = (id: number) => weeksOn(s, me, id) >= 3, room = Math.max(0, PROFILE.follows - told.size);
+  const known = (id: number) => weeksOn(s, me, id) >= 3, room = Math.max(0, SCOUT_FOLLOWS - told.size);
   const stay = had.filter((f) => order.includes(f.player) && !told.has(f.player) && !known(f.player)).slice(0, room);
   // what he has seen of a man he leaves stays with him
   for (const f of had) if (!stay.includes(f)) { const n = looksIn(s, me, daysBetween(f.since, s.today)); if (n) seen[f.player] = (seen[f.player] ?? 0) + n; }

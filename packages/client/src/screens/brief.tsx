@@ -24,7 +24,6 @@ function Brief({ open, pick }: { open?: number; pick: (id: number) => void }) {
   const put = (x: Record<string, string | number | undefined>) => send(asks.map((a, k) => (k === n ? ({ ...a, ...x } as BriefAsk) : a)));
   const named = (at: string) => (at === 'any' ? 'Any place' : at.startsWith('weak') ? view.weakest[Number(at.slice(4)) - 1] ?? view.weakest[0] ?? '' : at);
   const limit = (name: string, key: 'price' | 'wage' | 'age', list: number[], times: number, say: (v: number) => string) => <label><span>{name}</span><select value={b[key] ?? ''} disabled={!!home.handed} onChange={(e) => put({ [key]: e.target.value ? Number(e.target.value) : undefined })}><option value="">Any</option>{list.map((v) => { const monthly = v * times, amount = key === 'wage' ? shownWage(monthly, unit) : monthly; return <option key={v} value={key === 'wage' ? monthly : amount}>up to {say(amount)}</option>; })}</select></label>;
-  const follow = (id: number) => { call('follow', { player: id, on: true }).then(() => { setView({ ...view, places: view.places - 1, briefs: view.briefs.map((q) => ({ ...q, men: q.men.map((m) => (m.id === id ? { ...m, followed: true } : m)) })) }); return refresh(); }).catch(fail); };
   return <div className="brief">
     <div className="brief-tabs">{view.briefs.map((q, k) => <button key={k} className="plain" aria-pressed={k === n} onClick={() => setI((tab = k))}><small className="soft">Brief {k + 1}</small><b>{named(q.at)}{q.at.startsWith('weak') && <span className="soft"> · weak spot</span>}</b></button>)}</div>
     <form className="find" onSubmit={(e) => e.preventDefault()}>
@@ -40,13 +39,9 @@ function Brief({ open, pick }: { open?: number; pick: (id: number) => void }) {
       <td className="who1"><button className="link name" aria-pressed={m.id === open} onClick={() => pick(m.id)}>{m.name}</button><small className="soft">{m.position}, {m.age} {m.club !== undefined ? <Club id={m.club} size={16} short /> : <Away abroad={m.abroad} />}</small></td>
       <td>{m.why}<small className="soft">Risk: {m.risk} {m.suits === 'yes' ? 'Suits your system.' : 'Partly suits your system.'}</small></td>
       <td className="r num"><b>{m.price ? cash(m.price) : 'Free'}</b><small className="soft"><WageAmount monthly={m.wants} /></small></td>
-      <td className="r">{m.stage === 'known' ? <span className="tag">Known</span> : m.followed || m.watching ? <span className="tag">Watching</span> : !home.handed && <button className="bt" disabled={!view.places} title={view.places ? undefined : 'Your list is full'} onClick={(e) => { e.stopPropagation(); follow(m.id); }}>Watch him</button>}</td></tr>)}</tbody></table>
-      : <p className="soft">Nobody who suits you and is better than your man can be had like this.{b.dear > 0 ? b.price || b.wage
-        ? ` ${b.dear} would suit but exceed your brief limits or the money and wage room you have available.`
-        : ` ${b.dear} would suit but exceed your available transfer money or wage room.`
-        : ' Try another position, or take a limit off.'}</p>}
-    {!view.places && b.men.length > 0 && !home.handed && <p className="soft small">Your scout already follows as many men as he can for you. Take one off his list to watch another.</p>}
-    {b.heard.length > 0 && <details className="heard"><summary>Heard of: {b.heard.length} more on {b.where === 'abroad' ? 'your scout’s' : 'the'} long list</summary>
+      <td className="r">{m.stage === 'known' && <span className="tag">Known</span>}{!home.handed && <><button className="bt" disabled={!m.userWatched && view.userPlaces === 0} title={m.userWatched ? 'Remove from your watch list' : 'Add to your five-player watch list'} onClick={(e) => { e.stopPropagation(); call('watchPlayer', { player: m.id, on: !m.userWatched }).then(() => refresh()).catch(fail); }}>{m.userWatched ? 'Watching' : 'Watch him'}</button><button className="bt star" aria-pressed={m.starred} title={m.starred ? 'Remove from shortlist' : 'Add to shortlist'} onClick={(e) => { e.stopPropagation(); call('star', { player: m.id, on: !m.starred }).then(() => refresh()).catch(fail); }}>{m.starred ? '★' : '☆'}</button></>}</td></tr>)}</tbody></table>
+      : <p className="soft">{b.rationale ?? 'No players meet this brief yet. Try another position, or take a limit off.'}</p>}
+    {b.heard.length > 0 && <details className="heard"><summary>Heard of, not watched enough to recommend: {b.heard.length}</summary>
       <ul>{b.heard.map((m) => <li key={m.id}><button className="link name" onClick={() => pick(m.id)}>{m.name}</button> <small className="soft">{m.position}, {m.age}, {m.price ? cash(m.price) : 'free'}</small></li>)}</ul></details>}
   </div>;
 }

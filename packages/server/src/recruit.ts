@@ -6,6 +6,7 @@ import type { FollowView, RankedMan, RecruitView } from './protocol.ts';
 import { eyesOf, judgeOf, looksIn, staffOn, sureAfter, viewOn } from './staff.ts';
 import { type Follow, namesOf, type Seat, type State } from './store.ts';
 
+export const SCOUT_FOLLOWS = 3;
 const SUMS = COUNTED.map((k) => `sum(${k}) AS ${k}`).join(', ');
 interface Season { id: number; division: 1 | 2; matches: number; kept: boolean }
 /** The two divisions of a year, and whether their matches are still kept one by one */
@@ -75,22 +76,56 @@ const weeks = (s: State, f: Follow): number => Math.max(0, Math.floor(daysBetwee
 export const followed = (s: State, me: Seat): number[] => live(s, me).map((x) => x.f.player);
 export function followsOf(s: State, me: Seat): FollowView[] {
   const eyes = eyesOf(s, me);
-  const own = (s.settings.watching?.[me.id] ?? []).slice(0, Math.max(0, PROFILE.follows - live(s, me).length)).flatMap((f) => { const man = manOf(s, f.player); return man && man.club?.id !== me.club ? [{ f, man, auto: true as const }] : []; });
+  const own = (s.settings.watching?.[me.id] ?? []).slice(0, Math.max(0, SCOUT_FOLLOWS - live(s, me).length)).flatMap((f) => { const man = manOf(s, f.player); return man && man.club?.id !== me.club ? [{ f, man, auto: true as const }] : []; });
   return [...live(s, me).map((x) => ({ ...x, auto: undefined })), ...own].map(({ f, man, auto }) => ({ ...(auto && { auto }), id: f.player, name: man.p.name, position: man.p.position, age: ageAt(man.p, s.world.year), look: s.looks.get(f.player)!, ...(man.club && { club: man.club.id }), ...(man.abroad && { abroad: man.abroad.country }), weeks: weeks(s, f), view: viewOn(s, me, man, eyes), scout: staffOn(s, me, man, undefined, undefined, eyes).scout, price: priceOf(s, man, false).price }));
+}
+/** Only the players the manager personally put on the five-slot Watch list. */
+export function userWatchOf(s: State, me: Seat): FollowView[] {
+  const eyes = eyesOf(s, me), since = s.settings.userWatchSince?.[me.id] ?? {};
+  return (s.settings.userWatched?.[me.id] ?? []).flatMap((id) => { const man = manOf(s, id); if (!man) return []; const f = { player: id, since: since[id] ?? s.today }; return [{ id, name: man.p.name, position: man.p.position, age: ageAt(man.p, s.world.year), look: s.looks.get(id)!, ...(man.club && { club: man.club.id }), ...(man.abroad && { abroad: man.abroad.country }), weeks: weeks(s, f), view: viewOn(s, me, man, eyes), scout: staffOn(s, me, man, undefined, undefined, eyes).scout, price: priceOf(s, man, false).price }]; });
 }
 /** Sends him to a man every week, or calls him back. What he has seen is not forgotten. */
 export function follow(s: State, me: Seat, id: number, on: boolean): string | undefined {
   const man = manOf(s, id), was = live(s, me).map((x) => x.f), him = was.find((f) => f.player === id); if (!man) return 'That player does not exist';
   if (on) {
     if (man.club?.id === me.club || s.contracts.get(id)?.loan?.from === me.club) return 'He is your own man'; if (him) return undefined;
-    if (was.length >= PROFILE.follows) return `Your scout can follow ${PROFILE.follows} men. Take one off his list first.`;
+    if (s.settings.userWatched?.[me.id]?.includes(id)) return 'He is on your personal watch list.';
+    if (was.length >= SCOUT_FOLLOWS) return `Your scout can follow ${SCOUT_FOLLOWS} men. Take one off his list first.`;
     was.push({ player: id, since: s.today });
   } else if (him) { const seen = ((s.settings.watched ??= {})[me.id] ??= {}), n = looksIn(s, me, daysBetween(him.since, s.today)); if (n) seen[id] = (seen[id] ?? 0) + n; was.splice(was.indexOf(him), 1); }
+  else { const auto = s.settings.watching?.[me.id] ?? [], f = auto.find((q) => q.player === id); if (f) { const seen = ((s.settings.watched ??= {})[me.id] ??= {}), n = looksIn(s, me, daysBetween(f.since, s.today)); if (n) seen[id] = (seen[id] ?? 0) + n; s.settings.watching![me.id] = auto.filter((q) => q.player !== id); } }
   (s.settings.follows ??= {})[me.id] = was; return undefined;
+}
+/** A separate five-player list that does not use the scout's follow slots. */
+export function watchPlayer(s: State, me: Seat, id: number, on: boolean): string | undefined {
+  const man = manOf(s, id); if (!man) return 'That player does not exist';
+  if (on && (man.club?.id === me.club || s.contracts.get(id)?.loan?.from === me.club)) return 'He is your own man';
+  const list = (s.settings.userWatched ??= {})[me.id] ??= [], at = list.indexOf(id);
+  if (on && at < 0) { if (list.length >= 5) return 'Your personal watch list holds five men. Remove one first.'; follow(s, me, id, false); const watching = s.settings.watching?.[me.id] ?? [], f = watching.find((q) => q.player === id); if (f) { const seen = ((s.settings.watched ??= {})[me.id] ??= {}), n = looksIn(s, me, daysBetween(f.since, s.today)); if (n) seen[id] = (seen[id] ?? 0) + n; s.settings.watching![me.id] = watching.filter((q) => q.player !== id); } list.push(id); ((s.settings.userWatchSince ??= {})[me.id] ??= {})[id] = s.today; }
+  if (!on && at >= 0) { list.splice(at, 1); delete s.settings.userWatchSince?.[me.id]?.[id]; }
+  return undefined;
 }
 /** Once he has seen enough of a man, and says so once: one letter for all of that day */
 export function reports(s: State, me: Seat): Letter[] {
-  const men = live(s, me).filter(({ f }) => daysBetween(f.since, s.today) === sureAfter(s, me)), eyes = men.length ? eyesOf(s, me) : undefined; if (!men.length) return [];
-  const says = men.map(({ man }) => { const o = staffOn(s, me, man, undefined, undefined, eyes).scout; return `${man.p.name}: ${VERDICTS[viewOn(s, me, man, eyes).verdict ?? 1]}. ${o.says}`; });
-  return [{ to: me.id, subject: `I know enough about ${men.map((m) => m.man.p.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, body: `I have followed ${men.length > 1 ? 'them' : 'him'} long enough. ${says.join(' ')} If you like, I can follow somebody else now.`, link: men.length > 1 ? 'follow' : `follow/${men[0]!.f.player}` }];
+  const men = live(s, me).filter(({ f }) => daysBetween(f.since, s.today) === sureAfter(s, me)), eyes = men.length ? eyesOf(s, me) : undefined, letters: Letter[] = [];
+  if (men.length) { const says = men.map(({ man }) => { const o = staffOn(s, me, man, undefined, undefined, eyes).scout; return `${man.p.name}: ${VERDICTS[viewOn(s, me, man, eyes).verdict ?? 1]}. ${o.says}`; }); letters.push({ to: me.id, subject: `I know enough about ${men.map((m) => m.man.p.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, body: `I have followed ${men.length > 1 ? 'them' : 'him'} long enough. ${says.join(' ')} If you like, I can follow somebody else now.`, link: men.length > 1 ? 'follow' : `follow/${men[0]!.f.player}` }); }
+  const personal = s.settings.userWatched?.[me.id] ?? [], since = s.settings.userWatchSince?.[me.id] ?? {}, ready = personal.filter((id) => !manOf(s, id) || (since[id] !== undefined && daysBetween(since[id]!, s.today) >= 10));
+  if (ready.length) { const names = ready.map((id) => manOf(s, id)?.p.name).filter((x): x is string => !!x); s.settings.userWatched![me.id] = personal.filter((id) => !ready.includes(id)); for (const id of ready) delete since[id]; letters.push({ to: me.id, subject: names.length ? `Your watch is complete: ${names.join(', ')}` : 'A player left your watch list', body: names.length ? `You have had a good look at ${names.join(', ')}. Your personal watch slot is free again.` : 'A player you were watching is no longer available. Your personal watch slot is free again.', link: 'transfers' }); }
+  return letters;
+}
+
+/** Add or remove a player from the user's shortlist (unlimited, star button, own tab, persists across windows/seasons) */
+export function starPlayer(s: State, me: Seat, id: number, on: boolean): string | undefined {
+  const man = manOf(s, id); if (!man) return 'That player does not exist';
+  if (on) {
+    const shortlisted = s.settings.shortlisted?.[me.id] ?? [];
+    if (shortlisted.includes(id)) return undefined;
+    shortlisted.push(id);
+    s.settings.shortlisted ??= {}; s.settings.shortlisted[me.id] = shortlisted;
+  } else {
+    const shortlisted = s.settings.shortlisted?.[me.id] ?? [];
+    const newShortlisted = shortlisted.filter((pid) => pid !== id);
+    s.settings.shortlisted ??= {}; s.settings.shortlisted[me.id] = newShortlisted;
+  }
+  return undefined;
 }

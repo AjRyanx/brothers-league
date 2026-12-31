@@ -6,7 +6,7 @@ import { personAt, roomOf, worthOf } from './people.ts';
 import { carryOut, type MoneyAct, moneyView, type Moved } from './purse.ts';
 import type { Strength } from './buying.ts';
 import type { DidView, IdeaView, JobsPage } from './protocol.ts';
-import { follow, followed } from './recruit.ts';
+import { follow, followed, SCOUT_FOLLOWS } from './recruit.ts';
 import { youthCarry } from './youth.ts';
 import type { BoyKind, LookIn } from '@bl/engine';
 import { weeksOn } from './staff.ts';
@@ -93,8 +93,8 @@ export function monday(s: State, me: Seat, tips: () => readonly Tip[], only?: Fo
   const eyes = does('follow'); if (eyes !== 'me') {
     // whoever he has seen for three weeks has been reported on
     if (eyes === 'he') for (const id of followed(s, me)) if (weeksOn(s, me, id) > 3) follow(s, me, id, false);
-    const now = followed(s, me); if (now.length < 5 && (eyes === 'he' || !r.asked?.follow || daysBetween(r.asked.follow, s.today) >= HANDS.every)) {
-      const men = tips().filter((t) => !now.includes(t.player) && !weeksOn(s, me, t.player)).slice(0, 5 - now.length), who = men.map((t) => nameOf(s, t.player));
+    const now = followed(s, me), personal = new Set(s.settings.userWatched?.[me.id] ?? []); if (now.length < SCOUT_FOLLOWS && (eyes === 'he' || !r.asked?.follow || daysBetween(r.asked.follow, s.today) >= HANDS.every)) {
+      const men = tips().filter((t) => !now.includes(t.player) && !personal.has(t.player) && !weeksOn(s, me, t.player)).slice(0, SCOUT_FOLLOWS - now.length), who = men.map((t) => nameOf(s, t.player));
       if (men.length && eyes === 'he') { for (const t of men) follow(s, me, t.player, true); done(s, me, 'follow', 'scout', `He now follows ${list(who)}.`, 'follow'); }
       else if (men.length) bring(s, me, { until, quiet, job: 'follow', by: 'scout', short: 'Men to follow', title: `Shall I follow ${list(who)}?`, text: 'After three weeks I can tell you what they would be for us.', yes: 'Follow them', act: { is: 'follow', players: men.map((t) => t.player) } });
     }

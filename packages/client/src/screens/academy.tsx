@@ -66,3 +66,22 @@ export function Academy({ side }: { side: ReactNode }) {
     </> : <p className="soft">Nobody to look at.</p>}</Card>
   </div>;
 }
+
+/** Read-only academy scouting summary for the Scouting screen. */
+export function AcademyScoutingStatus() {
+  const home = useApp().home!;
+  const [d, setD] = useState<YouthView>();
+  useEffect(() => {
+    let on = true;
+    call('youth').then((r) => { if (on) setD(r); }).catch(fail);
+    return () => { on = false; };
+  }, [home]);
+
+  return <Card title="Academy scouting">
+    {d ? <>
+      <p>Current region: {LOOK[d.where].name}</p>
+      <p className="soft small">Youth intake: {d.boys.length} of {d.cap} places. A new class comes every July.</p>
+      <button className="link" onClick={() => go({ at: 'mine', tab: 'academy' })}>Club → Academy</button>
+    </> : <p className="soft">Loading academy scouting…</p>}
+  </Card>;
+}
