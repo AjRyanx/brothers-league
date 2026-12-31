@@ -1,11 +1,12 @@
 /** Every player and what he costs, your offers (deals.tsx), and your own men's contracts. Plan: Transfers and Seasons (v2), sections 4 and 6. */
 import { realMoney } from '@bl/engine';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { startTransition, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { DealsView, MarketRow, MoneyView } from '@bl/server/protocol';
 import { RUNGS, slotsOf, stylesFor, together } from '@bl/engine';
 import { type Playstyle, PLAYSTYLES, type Position, POSITIONS, type Unit, UNIT_OF } from '@bl/shared';
 import { Away, Bar, Card, cash, Club, Face, Level, lv, Ovr, Pick, plural, StatusPill, WageAmount, WagePeriod, Word } from '../bits.tsx';
+import { useOpening } from '../opening.tsx';
 import { call } from '../net.ts';
 import { clubOf, fail, go, stay, type TransferTab, useApp } from '../state.ts';
 import { amount, Deals, exact, News, OfferForm } from './deals.tsx';
@@ -26,7 +27,8 @@ let seenTransferTab: TransferTab = 'players', seenScoutingTab: TransferTab | 'st
 const until = (ends: string) => ends.slice(0, 4), plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 type ViewTab = TransferTab | 'staff';
 export function Transfers({ tab: ask, player, offer: wants, keep: talk, like, scouting = false, scoutingStaffContent }: { tab?: ViewTab; like?: number; player?: number; offer?: number; keep?: number; scouting?: boolean; scoutingStaffContent?: ReactNode }) {
-  const home = useApp().home!, [tab, setTab] = useState<ViewTab>(ask ?? (scouting ? seenScoutingTab : seenTransferTab)), [money, setMoney] = useState<MoneyView>(), [rows, setRows] = useState<MarketRow[]>(), [starred, setStarred] = useState<MarketRow[]>(), [open, setOpen] = useState(player), [deals, setDeals] = useState<DealsView>(), [offer, setOffer] = useState(wants), [keep, setKeep] = useState(talk), [looked, setLooked] = useState(0), [how, setHow] = useState<How>(like === undefined ? seen.how : 'numbers');
+  const [funds, market, offers, shortlist] = useOpening(() => [call('money'), call('market'), call('deals'), call('shortlist')]);
+  const home = useApp().home!, [tab, setTab] = useState<ViewTab>(ask ?? (scouting ? seenScoutingTab : seenTransferTab)), [money, setMoney] = useState<MoneyView>(funds), [rows, setRows] = useState<MarketRow[]>(market), [starred, setStarred] = useState<MarketRow[]>(shortlist), [open, setOpen] = useState(player), [deals, setDeals] = useState<DealsView>(offers), [offer, setOffer] = useState(wants), [keep, setKeep] = useState(talk), [looked, setLooked] = useState(0), [how, setHow] = useState<How>(like === undefined ? seen.how : 'numbers');
   useEffect(() => { if (ask) setTab(ask); }, [ask]);
   const load = () => { let on = true; Promise.all([call('money'), call('market'), call('deals'), call('shortlist')]).then(([m, r, d, s]) => { if (on) { setMoney(m); setRows(r); setDeals(d); setStarred(s); } }).catch(fail); return () => { on = false; }; };
   useEffect(load, [home]);
@@ -34,11 +36,10 @@ export function Transfers({ tab: ask, player, offer: wants, keep: talk, like, sc
   useEffect(() => { if (like !== undefined) setHow('numbers'); }, [like]);
   seen.how = how; if (scouting) seenScoutingTab = tab; else seenTransferTab = tab === 'staff' ? 'players' : tab; const rec = useRecruit(tab === 'recruit' || tab === 'numbers' || tab === 'players', like), back = useRecord(tab === 'record');
   useEffect(() => { stay(scouting ? { at: 'scouting', tab: tab === 'recruit' ? 'briefs' : tab as 'numbers' | 'scouted' | 'shortlist' | 'record' | 'staff', player: open, ...(like !== undefined && { like }) } : { at: 'transfers', tab: tab === 'staff' ? 'players' : tab, player: open }); }, [tab, open, scouting, like]);
-  if (!money || !rows || !deals || !starred) return null;
   const who = rows.find((p) => p.id === open), me = home.manager.club;
   return <div className={`squad market ${scouting && tab === 'staff' ? 'scouting-staff' : ''}`}>
     <Card>
-      <div className="row sp head"><Pick label="What to see" value={tab} options={scouting ? [['recruit', 'Briefs'], ['numbers', 'The numbers'], ['scouted', 'Scouted'], ['shortlist', `Shortlist (${starred.length})`], ['record', 'Recruitment record'], ['staff', 'Staff & academy']] : [['players', 'All players'], ['deals', `My deals${((n) => (n ? ` (${n})` : ''))([...deals.offers, ...deals.bids].filter((o) => o.state === 'open').length)}`], ['contracts', 'My contracts'], ['news', 'News']]} onChange={(t) => { setTab(t); setOpen(undefined); if (t === 'numbers') setHow('numbers'); else if (t === 'recruit') setHow('brief'); }} /><Purse m={money} handed={!!home.handed} onSaved={setMoney} /></div>
+      <div className="row sp head"><Pick label="What to see" value={tab} options={scouting ? [['recruit', 'Briefs'], ['numbers', 'The numbers'], ['scouted', 'Scouted'], ['shortlist', `Shortlist (${starred.length})`], ['record', 'Recruitment record'], ['staff', 'Staff & academy']] : [['players', 'All players'], ['deals', `My deals${((n) => (n ? ` (${n})` : ''))([...deals.offers, ...deals.bids].filter((o) => o.state === 'open').length)}`], ['contracts', 'My contracts'], ['news', 'News']]} onChange={(t) => startTransition(() => { setTab(t); setOpen(undefined); if (t === 'numbers') setHow('numbers'); else if (t === 'recruit') setHow('brief'); })} /><Purse m={money} handed={!!home.handed} onSaved={setMoney} /></div>
       <div className="row small soft xfer-links"><button type="button" className="link" onClick={() => go({ at: 'staff', tab: 'jobs', money: true })}>Delegation &amp; limits</button><span>·</span><button type="button" className="link" onClick={() => go({ at: 'staff', tab: 'market' })}>Hire staff</button></div>
       <div className="grow" key={tab}>{tab === 'staff' ? scoutingStaffContent : tab === 'players' || tab === 'scouted' ? <Players key={`${tab}-${looked}`} has={money.money - money.aside.money} room={money.wages - money.bill - money.aside.wages} rows={tab === 'scouted' ? rows.filter((p) => p.scouted) : rows} me={me} open={open} pick={setOpen} scoutedOnly={tab === 'scouted'} /> : tab === 'shortlist' ? <Shortlist rows={starred} open={open} pick={setOpen} changed={load} /> : tab === 'numbers' ? rec && <Recruit r={rec} rows={rows} money={money} me={me} open={open} pick={setOpen} /> : tab === 'recruit' ? <RecruitTab how={how} setHow={setHow} open={open} pick={setOpen}>{rec && <Recruit r={rec} rows={rows} money={money} me={me} open={open} pick={setOpen} />}</RecruitTab> : tab === 'record' ? back && <Signings d={back} open={open} pick={setOpen} /> : tab === 'deals' ? <Deals d={deals} open={open} pick={setOpen} offer={setOffer} keep={setKeep} changed={load} /> : tab === 'news' ? <News d={deals} open={open} pick={setOpen} /> : <Contracts m={money} open={open} pick={setOpen} year={home.year} />}</div>
     </Card>

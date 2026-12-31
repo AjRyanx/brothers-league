@@ -44,18 +44,25 @@ jobs:
           '
 
       - name: Install build prerequisites
+        if: inputs.publish_installers == true
         run: brew install makensis
 
       - name: Install project dependencies
         run: npm ci
 
       - name: Download and verify installer runtimes
+        if: inputs.publish_installers == true
         run: npm run prepare:installers
 
       - name: Build platform installers and update bundle
+        if: inputs.publish_installers == true
         run: npm run installers
         env:
           BL_UPDATE_REPOSITORY: ${{ github.repository }}
+
+      - name: Build game update
+        if: inputs.publish_installers != true
+        run: npm run windows -- --update-only
 
       - name: Publish release
         run: npm run release

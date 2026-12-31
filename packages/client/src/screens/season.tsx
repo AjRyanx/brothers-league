@@ -1,5 +1,5 @@
 /** Everything about the season on one screen: your own matches on the left, and the table, all fixtures, the calendar or the scorers on the right */
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { CUP, cupStep, EURO, giantOf, type Idea, isCup, juneMoney, LEAGUE, roundName, winnerOf, windowOn } from '@bl/engine';
 import { UNIT_OF } from '@bl/shared';
 import type { CupView, DayView, FixtureView, IdeaRecord, MarketRow, PastSeason, Scorer, SimRules, StopKind, TableLine } from '@bl/server/protocol';
@@ -7,6 +7,7 @@ import { HOLIDAY, STOPS } from '@bl/server/protocol';
 import { toLink } from './visits.tsx';
 import { Badge, Card, cash, Club, Crown, day as words, ending, Face, Form, Ovr, Pick, plural, Score, seasonName, SKY, STYLE_NAME, WeatherIcon } from '../bits.tsx';
 import { Awards } from '../awards.tsx';
+import { useOpening } from '../opening.tsx';
 import { call } from '../net.ts';
 import { clubOf, fail, go, isTogether, refresh, set, simulate, stopSim, type SeasonTab, stay, useApp } from '../state.ts';
 import { IDEA } from '../words.ts';
@@ -22,13 +23,13 @@ export function Season({ tab: ask, division: which, month, day }: { tab?: Season
   return <div className="season">
     <Card title="Your season"><Mine /></Card>
     <Card>
-      <div className="row sp head"><Pick label="What to see" value={tab} options={[['table', 'Table'], ['fixtures', 'Fixtures'], ['cup', 'Open Cup'], ['euro', 'Continental Cup'], ['calendar', 'Calendar'], ['scorers', 'Top scorers'], ['ideas', 'Your ideas'], ['history', 'Past seasons'], ['awards', 'Awards']]} onChange={setTab} />{tab !== 'calendar' && tab !== 'ideas' && tab !== 'cup' && tab !== 'euro' && tab !== 'awards' && <Pick label="Division" value={division} options={[[1, 'Division 1'], [2, 'Division 2']]} onChange={setDivision} />}</div>
+      <div className="row sp head"><Pick label="What to see" value={tab} options={[['table', 'Table'], ['fixtures', 'Fixtures'], ['cup', 'Open Cup'], ['euro', 'Continental Cup'], ['calendar', 'Calendar'], ['scorers', 'Top scorers'], ['ideas', 'Your ideas'], ['history', 'Past seasons'], ['awards', 'Awards']]} onChange={(tab) => startTransition(() => setTab(tab))} />{tab !== 'calendar' && tab !== 'ideas' && tab !== 'cup' && tab !== 'euro' && tab !== 'awards' && <Pick label="Division" value={division} options={[[1, 'Division 1'], [2, 'Division 2']]} onChange={(d) => startTransition(() => setDivision(d))} />}</div>
       <div className="grow" key={`${tab}/${division}`}>{tab === 'fixtures' ? <Round division={division} /> : tab === 'calendar' ? <Calendar key={`${month}/${day}`} first={month} day={day} /> : tab === 'cup' ? <Cup key="cup" /> : tab === 'euro' ? <Cup key="euro" euro /> : tab === 'ideas' ? <Ideas /> : tab === 'history' ? <History division={division} /> : tab === 'awards' ? <Awards /> : <Standings division={division} scorers={tab === 'scorers'} />}</div>
     </Card>
   </div>;
 }
 function Mine() {
-  const home = useApp().home!, me = home.manager.club, [mine, setMine] = useState<FixtureView[]>([]), box = useRef<HTMLDivElement>(null), next = home.next?.round;
+  const home = useApp().home!, me = home.manager.club, [mine, setMine] = useState<FixtureView[]>(useOpening(() => [call('fixtures', { club: me })])[0]), box = useRef<HTMLDivElement>(null), next = home.next?.round;
   useEffect(() => { let on = true; call('fixtures', { club: me }).then((f) => { if (on) setMine(f); }).catch(fail); return () => { on = false; }; }, [me, home.round, home.date, home.clock]);
   // the next match stands near the top of the list, with the last ones above it
   useEffect(() => { const b = box.current, n = b?.querySelector<HTMLElement>('.next'); if (b && n) b.scrollTop = n.offsetTop - b.offsetTop - 170; }, [mine.length, next]);
@@ -38,7 +39,7 @@ function Mine() {
 /** The second half has been drawn */
 const drawn = (all: readonly FixtureView[]) => all.some((f) => f.round > LEAGUE.cut && !isCup(f.round)), LATER = `After matchday ${LEAGUE.cut} the table is cut in two groups of ${LEAGUE.group}. Then the matches of the run-in are drawn: everybody in your group twice.`;
 function Standings({ division, scorers }: { division: 1 | 2; scorers: boolean }) {
-  const home = useApp().home!, me = home.manager.club, [d, setD] = useState<{ of: number; table: TableLine[]; scorers: Scorer[] }>();
+  const home = useApp().home!, me = home.manager.club, [d, setD] = useState({ of: division, ...useOpening(() => [call('table', { division })])[0] });
   useEffect(() => { let on = true; call('table', { division }).then((x) => { if (on) setD({ of: division, ...x }); }).catch(fail); return () => { on = false; }; }, [division, home.round, home.date, home.clock]);
   if (d?.of !== division) return null;
   if (scorers) return d.scorers.length ? <table><thead><tr><th></th><th>Player</th><th>Club</th><th className="r">Rating</th><th className="r">Apps</th><th className="r">Goals</th></tr></thead><tbody>{d.scorers.map((s, i, all) => <tr key={s.id} className={s.club === me ? 'me' : ''}><td className="num soft">{all[i - 1]?.goals === s.goals ? '' : i + 1}</td><td><button className="link name" data-man={s.id} onClick={() => go({ at: 'squad', club: s.club, player: s.id })}>{s.name}</button></td><td><Club id={s.club} size={20} /></td><td className="r"><span className="num">{s.rating ? s.rating.toFixed(2) : '–'}</span></td><td className="r num">{s.apps}</td><td className="r num"><b>{s.goals}</b></td></tr>)}</tbody></table> : <Watch division={division} />;
@@ -77,9 +78,8 @@ function Tried() {
 }
 /** What each of his ideas and settings has brought this season */
 export function Ideas() {
-  const home = useApp().home!, [all, setAll] = useState<IdeaRecord[]>();
+  const home = useApp().home!, [all, setAll] = useState<IdeaRecord[]>(useOpening(() => [call('season.ideas')])[0]);
   useEffect(() => { let on = true; call('season.ideas').then((x) => { if (on) setAll(x); }).catch(fail); return () => { on = false; }; }, [home.round, home.year]);
-  if (!all) return null;
   if (!all.length) return <Tried />;
   return <><table className="ideas"><thead><tr><th>Idea</th>{['Matches', 'Tries', 'Came off', 'Shots', 'Goals'].map((h) => <th key={h} className="r">{h}</th>)}<th className="r" title="Their shots soon after it went wrong, and goals from them">Against you</th><th>Lately</th></tr></thead>
     <tbody>{all.map((r) => <tr key={r.key}><td><b>{r.name}</b></td>{[r.matches, r.tries, `${r.came} (${Math.round((r.came / r.tries) * 100)}%)`, r.shots, r.goals].map((v, i) => <td key={i} className="r num">{v}</td>)}<td className="r num">{r.against}{r.conceded > 0 && `, ${plural(r.conceded, 'goal')}`}</td><td><em className="verdict" data-v={r.verdict}>{r.verdict}</em></td></tr>)}</tbody></table>
@@ -95,9 +95,8 @@ function Honours({ s, all, division }: { s: PastSeason; all: PastSeason[]; divis
     <div><dt>Titles so far</dt><dd>{[...won].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, n]) => <span key={c} className="row"><Badge club={clubOf(c)} size={22} /><span className="num" title={`${clubOf(c).name}: ${plural(n, 'title')}`}>{n}</span></span>)}</dd></div></dl>;
 }
 function History({ division }: { division: 1 | 2 }) {
-  const home = useApp().home!, me = home.manager.club, [all, setAll] = useState<PastSeason[]>(), [at, setAt] = useState(0);
+  const home = useApp().home!, me = home.manager.club, [all, setAll] = useState<PastSeason[]>(useOpening(() => [call('history')])[0]), [at, setAt] = useState(0);
   useEffect(() => { let on = true; call('history').then((x) => { if (on) setAll(x); }).catch(fail); return () => { on = false; }; }, [home.year]);
-  if (!all) return null;
   const s = all[at], place = (x: PastSeason) => { const i = x.tables[0].some((r) => r.club === me) ? 0 : 1; return { division: i + 1, r: x.tables[i]!.find((r) => r.club === me)! }; };
   if (!s) return <p className="soft">This is the first season. When it is over, its final tables are kept here.</p>;
   return <div className="hist">
@@ -109,7 +108,7 @@ function History({ division }: { division: 1 | 2 }) {
 /** One match on a line: both clubs, how strong they are, and the score */
 const Line = ({ f, me }: { f: FixtureView; me: number }) => <div className={`game ${f.home === me || f.away === me ? 'mine' : ''}`}><span className="h">{f.crown === f.home && <Crown title={f.score ? 'They wore the Crown that day' : undefined} />}<Club id={f.home} size={20} /><Ovr v={clubOf(f.home).ovr} title="The team" /></span><b className="num">{f.score ? f.score.join(' – ') : 'v'}{ending(f) && <small title={ending(f)}>{f.pens ? `${f.pens.join('–')} pens` : 'a.e.t.'}</small>}</b><span><Ovr v={clubOf(f.away).ovr} title="The team" /><Club id={f.away} size={20} />{f.crown === f.away && <Crown title={f.score ? 'They wore the Crown that day' : undefined} />}</span></div>;
 function Round({ division }: { division: 1 | 2 }) {
-  const home = useApp().home!, me = home.manager.club, now = Math.max(1, Math.min(home.rounds, !home.next ? home.round : isCup(home.next.round) ? home.round + 1 : home.next.round)), [round, setRound] = useState(now), [all, setAll] = useState<FixtureView[]>([]), [asked, setAsked] = useState(0);
+  const home = useApp().home!, me = home.manager.club, now = Math.max(1, Math.min(home.rounds, !home.next ? home.round : isCup(home.next.round) ? home.round + 1 : home.next.round)), [round, setRound] = useState(now), [all, setAll] = useState<FixtureView[]>(useOpening(() => [call('fixtures', { round, division })])[0]), [asked, setAsked] = useState(round);
   useEffect(() => { let on = true; call('fixtures', { round, division }).then((f) => { if (on) { setAll(f); setAsked(round); } }).catch(fail); return () => { on = false; }; }, [round, division, home.round, home.date, home.clock]);
   const slot = (f: FixtureView) => `${f.date} ${f.time}`;
   const managed = new Set([me, ...(useApp().place?.lobby?.people ?? []).map((p) => p.club)]), own = all.find((f) => f.home === me || f.away === me), mine = own && slot(own);
@@ -123,9 +122,8 @@ function Round({ division }: { division: 1 | 2 }) {
 
 /** One of the two cups from the first draw to the final, one column a round. Only what has been drawn is there. */
 function Cup({ euro }: { euro?: boolean }) {
-  const home = useApp().home!, me = home.manager.club, [cup, setCup] = useState<CupView>(), C = euro ? EURO : CUP, title = euro ? 'Continental Cup' : 'Open Cup';
+  const home = useApp().home!, me = home.manager.club, [cup, setCup] = useState<CupView>(useOpening(() => [call(euro ? 'euro' : 'cup')])[0]), C = euro ? EURO : CUP, title = euro ? 'Continental Cup' : 'Open Cup';
   useEffect(() => { let on = true; call(euro ? 'euro' : 'cup').then((c) => { if (on) setCup(c); }).catch(fail); return () => { on = false; }; }, [euro, home.round, home.date, home.clock]);
-  if (!cup) return null;
   const { ties, winner, next } = cup, all = cash(C.prize.reduce((a, b) => a + b, 0) * 1e6), rules = euro ? 'Our two clubs and the six Giants, one match each time, and our clubs play at home against a Giant. If it is level after 90 minutes there is extra time, then penalties.' : 'Both divisions, one match each time, and the weaker club plays at home. If it is level after 90 minutes there is extra time, then penalties.';
   const giants = euro && <Giants cup={cup} me={me} />, who = (id: number) => (id === me ? 'you' : clubOf(id).name), pair = (p: [number, number]) => p.map(who).sort((a, b) => Number(b === 'you') - Number(a === 'you')).join(' and '), up = (t: string) => t[0]!.toUpperCase() + t.slice(1);
   if (!ties.length) return <><p className="soft">{cup.draw ? <><b>{euro ? `${cup.entrants ? `${up(pair(cup.entrants))} are in it this season. ` : ''}The draw comes after matchday ${cup.draw}.` : `The first draw comes after matchday ${cup.draw}.`}</b> {rules} The winner gets {all} in all{!euro && ', and is forgiven a place in the bottom two'}.</> : euro ? <><b>Nobody from here plays in it this season: Europe is earned.</b> The champions and the winners of the Open Cup go there next season, or the runners-up if one club wins both. The winner gets {all} in all.</> : 'This season was already too far on for the Open Cup. It starts with the next one.'}{euro && next && <> {cup.settled ? <b>{up(pair(next))} go there next season.</b> : home.round > 0 && `If the season ended today, ${pair(next)} would go.`}</>}</p>{giants}{!euro && cup.draw && <div className="cup9">{CUP.names.map((name, i) => <section key={name}><h3>{name}</h3><p className="soft small num">{name === 'Final' ? '1 match' : `${2 ** (CUP.rounds - i - 1)} matches`}<span title="Prize money for winning">{cash(CUP.prize[i]! * 1e6)}</span></p></section>)}</div>}</>;
@@ -145,7 +143,7 @@ function Giants({ cup, me }: { cup: CupView; me: number }) {
 const other = (month: string, by: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + by, 1)).toISOString().slice(0, 7);
 /** One month: your matches with their kick-off and forecast, and the weather of every day. Plan: Calendar and Weather (v1), section 3. */
 function Calendar({ first, day }: { first?: string; day?: string }) {
-  const app = useApp(), home = app.home!, me = home.manager.club, today = home.date, [month, setMonth] = useState(first ?? today.slice(0, 7)), [days, setDays] = useState<DayView[]>([]), [open, setOpen] = useState(day);
+  const app = useApp(), home = app.home!, me = home.manager.club, today = home.date, [month, setMonth] = useState(first ?? today.slice(0, 7)), [days, setDays] = useState<DayView[]>(useOpening(() => [call('calendar', { month })])[0]), [open, setOpen] = useState(day);
   useEffect(() => { let on = true; call('calendar', { month }).then((d) => { if (on) setDays(d); }).catch(fail); return () => { on = false; }; }, [month, today, home]);
   const blank = days.length ? (new Date(`${days[0]!.date}T12:00:00Z`).getUTCDay() + 6) % 7 : 0, turn = (m: string) => { setMonth(m); setOpen(undefined); };
   // playing alone, any day to come can be simulated to

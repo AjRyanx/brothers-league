@@ -1,10 +1,11 @@
 /** What every screen can see. One object, replaced on each change. */
+import { changingPage } from './menu-idle.ts';
 import { cued } from './match/sound.ts';
 import { useEconomy } from '@bl/engine';
 import { useSyncExternalStore } from 'react';
 import { contrast, lightness, type Look, textOn } from '@bl/art';
 import type { SmallMoment, EndView, ClubView, DayView, DealsView, FixtureView, Ending, Home, LiveNow, LiveStart, MatchNow, MatchReport, Place, Recap, TipView, SimRules, SimWhy, StopKind } from '@bl/server/protocol';
-import { call, connect, heard } from './net.ts';
+import { call, clearPages, connect, heard } from './net.ts';
 import type { PlanLetter, StaffJob } from '@bl/engine';
 import type { Sheet } from './types.ts';
 import { playback } from './match/playback.ts';
@@ -24,6 +25,8 @@ let app: App = { route: { at: 'menu' }, clubs: new Map(), log: [], linked: true,
 const listeners = new Set<() => void>();
 export const get = (): App => app;
 export const set = (change: Partial<App>): void => {
+  if (change.route) changingPage();
+  if ('home' in change && change.home !== app.home) clearPages();
   app = { ...app, ...change };
   // changes to a team are for the next match. After it they are out of date.
   // the league says how big its money is: prize money and the filters follow

@@ -3,6 +3,7 @@ import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } 
 import { jobsOf, type PlanLetter, settingsOf, tacticFile, shapeFacts, shapeName, slotsOf, tierName, tierOf } from '@bl/engine';
 import type { PlayerRow, TeamView, TonightView } from '@bl/server/protocol';
 import { Bar, Card, Diff, Face, Ovr, Pick, StatusPill, STYLE_NAME, Why, Level, lv } from '../bits.tsx';
+import { useOpening } from '../opening.tsx';
 import { call } from '../net.ts';
 import { movers, type OnPitch, Pitch, Thumb } from '../pitch.tsx';
 import { clubOf, type Draft, fail, getReady, go, leftDraft, onTop, stay, type TeamTab, unsaved, useApp } from '../state.ts';
@@ -19,7 +20,9 @@ import { Opponent } from './matchday.tsx';
 
 const same = (a: Sheet, b: Sheet) => JSON.stringify(a) === JSON.stringify(b);
 export function Team({ player, replace, at: first }: { player?: number; replace?: boolean; at?: TeamTab }) {
-  const app = useApp(), home = app.home!, me = home.manager.club, lobby = app.place?.lobby, [rows, setRows] = useState<PlayerRow[]>([]), [saved, setSaved] = useState<TeamView>(), [sheet, setSheet] = useState<Sheet>(), [t, setT] = useState<TonightView>(), last = useRef(0), latest = useRef<Sheet>(undefined);
+  const app = useApp(), home = app.home!, me = home.manager.club, lobby = app.place?.lobby;
+  const [initial, players] = useOpening(() => [call('team', { plan: leftDraft()?.plan }), call('squad', { club: me })]);
+  const [rows, setRows] = useState<PlayerRow[]>(players), [saved, setSaved] = useState<TeamView>(initial), [sheet, setSheet] = useState<Sheet>(() => leftDraft() ? onTop(leftDraft()!, initial.sheet) : initial.sheet), [t, setT] = useState<TonightView>(initial.tonight), last = useRef(0), latest = useRef<Sheet>(undefined);
   const [tab, setTab] = useState<TeamTab>(first ?? 'players'), [picked, setPicked] = useState<number | undefined>(player), [sub, setSub] = useState<'job' | 'own' | 'swap'>(replace ? 'swap' : 'job'), [phase, setPhase] = useState<Phase>('base'), [wish, setView] = useState<View>('places'), [ball, setBall] = useState(50), [tactics, setTactics] = useState(false), [pickMenu, setPickMenu] = useState(false), [others, setOthers] = useState(false), [said, setSaid] = useState<{ text: string; undo?: () => void }>();
   const next = home.next && (home.next.home === me ? home.next.away : home.next.home), them = useThem(next);
   useEffect(() => { stay({ at: 'team', tab, player: picked }); }, [tab, picked]);
@@ -28,11 +31,13 @@ export function Team({ player, replace, at: first }: { player?: number; replace?
   latest.current = sheet;
   // a new day changes the men, not what he was working on
   const held = useRef(leftDraft()), at = useRef<PlanLetter>(held.current?.plan), round = useRef(home.round), clean = useRef(true);
-  useEffect(() => { Promise.all([call('team', { plan: at.current }), call('squad', { club: me })]).then(async ([v, r]) => {
+  useEffect(() => { const mineAtOpen = latest.current; let active = true; Promise.all([call('team', { plan: at.current }), call('squad', { club: me })]).then(async ([v, r]) => {
+    if (!active) return;
     // he left with changes that were not saved: they are still here
     const left = held.current; held.current = undefined;
-    if (left && !latest.current) {
+    if (left && latest.current === mineAtOpen) {
       const x = await call('team.try', { sheet: onTop(left, v.sheet) }).catch(() => undefined);
+      if (!active || latest.current !== mineAtOpen) return;
       setSaved(v); setRows(r); round.current = home.round;
       if (x) { setSheet(x.sheet); setT(x.tonight); if (!same(x.sheet, v.sheet)) setSaid({ text: 'Your changes are still here, not saved yet.' }); }
       else { setSheet(v.sheet); setT(v.tonight); setSaid({ text: 'Your changes no longer fit your squad. This is the team you saved.' }); }
@@ -44,7 +49,7 @@ export function Team({ player, replace, at: first }: { player?: number; replace?
     if (!keep) { setSheet(v.sheet); setT(v.tonight); return; }
     const x = await call('team.try', { sheet: mine });
     if (latest.current === mine) setT(x.tonight);
-  }).catch(fail); }, [me, home.round, home.date]);
+  }).catch(fail); return () => { active = false; }; }, [me, home.round, home.date]);
   // the Ready button needs to know what is not saved yet, on whatever screen it is pressed
   const how = useRef<() => Promise<boolean>>(undefined), dirty = !!sheet && !!saved && (!!saved.copy || !same(sheet, saved.sheet));
   clean.current = !dirty;
@@ -58,7 +63,9 @@ export function Team({ player, replace, at: first }: { player?: number; replace?
   // what other men would bring: the chosen one from the bench in every place, or everybody else in the place of the chosen one
   const slot = picked === undefined || !sheet ? -1 : sheet.xi.indexOf(picked), wanted = tab === 'players' && sheet && picked !== undefined && byId.has(picked) ? slot < 0 ? sheet.xi.map((id) => swapMen(sheet, picked, id)) : sub === 'swap' ? [...rows.filter((r) => !sheet.xi.includes(r.id)), ...sheet.xi.filter((id) => id !== picked).map((id) => ({ id }))].map((r) => swapMen(sheet, picked, r.id)) : [] : [];
   const tried = useTries(wanted, `${me}/${home.round}/${home.date}`);
-  if (!sheet || !t || !saved || !rows.length || !sheet.xi.every((id) => byId.has(id))) return null;
+  if (!rows.length || !sheet.xi.every((id) => byId.has(id))) {
+    return <section role="alert"><p>The team no longer matches your squad.</p><button className="bt" onClick={() => go({ at: 'squad' })}>View squad</button></section>;
+  }
 
   const put = (x: Sheet, v: TonightView) => { last.current++; setSheet(x); setT(v); };
   /** Shows a change at once, then asks what it would bring out */

@@ -2,6 +2,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ClubView, SponsorsView, WorksView } from '@bl/server/protocol';
 import { cash, Card, Pick } from '../bits.tsx';
+import { menuIdle } from '../menu-idle.ts';
 import { call } from '../net.ts';
 import { fail, refresh } from '../state.ts';
 import { type Look, Showroom } from '../match/showroom.ts';
@@ -32,7 +33,7 @@ export function Ground3D({ club, date, look = 'all', night = false, full = 0.9, 
   const box = useRef<HTMLDivElement>(null), tags = useRef<(HTMLButtonElement | null)[]>([]), [room, setRoom] = useState<Showroom>(), [broken, setBroken] = useState(false);
   const [before, setBefore] = useState<string>(), picture = JSON.stringify(['ground', club.id, club.stands, club.site, !!names]);
   useEffect(() => {
-    let s: Showroom | undefined, gone = false, later = 0, url = '';
+    let s: Showroom | undefined, gone = false, url = '';
     const key = JSON.stringify([club.id, date, spin, !!names]);
     const set = (r: Showroom): void => {
       s = r; r.spin = spin;
@@ -43,9 +44,9 @@ export function Ground3D({ club, date, look = 'all', night = false, full = 0.9, 
     const build = (): void => { if (gone) return; forget(); try { set(new Showroom(box.current!, date, club.id % 4)); } catch { setBroken(true); } };
     if (spare?.key === key) { const r = spare.room; clearTimeout(spare.until); spare = undefined; r.wake(box.current!); set(r); }
     // building holds up the page, so the last picture of this ground is put there first
-    else void recall(picture).then((p) => { if (gone) return; if (p) setBefore((url = URL.createObjectURL(p.blob))); later = window.setTimeout(build, 60); });
+    else void recall(picture).then((p) => { if (gone) return; if (p) setBefore((url = URL.createObjectURL(p.blob))); void menuIdle().then(build); });
     return () => {
-      gone = true; clearTimeout(later); if (url) URL.revokeObjectURL(url); setRoom(undefined);
+      gone = true; if (url) URL.revokeObjectURL(url); setRoom(undefined);
       if (!s) return;
       forget(); s.rest(); spare = { key, room: s, until: window.setTimeout(forget, 5 * 60_000) };
     };
@@ -56,7 +57,7 @@ export function Ground3D({ club, date, look = 'all', night = false, full = 0.9, 
   useEffect(() => { room?.look(look); }, [room, look]);
   useEffect(() => { room?.hour(night ? 22 * 60 + 30 : 14 * 60); }, [room, night]);
   if (broken) return <>{flat}</>;
-  return <div className="show9" ref={box} style={before ? { backgroundImage: `url(${before})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>{!room && !before && <p className="soft small" role="status" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>Building the ground…</p>}{names?.map((n, k) => <button key={k} ref={(e) => { tags.current[k] = e; }} type="button" className="tag9" style={{ display: 'none' }} aria-pressed={k === chosen} onClick={() => onPick?.(k)}>{n}</button>)}</div>;
+  return <div className="show9" ref={box} style={before ? { backgroundImage: `url(${before})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>{!room && !before && flat}{names?.map((n, k) => <button key={k} ref={(e) => { tags.current[k] = e; }} type="button" className="tag9" style={{ display: 'none' }} aria-pressed={k === chosen} onClick={() => onPick?.(k)}>{n}</button>)}</div>;
 }
 
 export function Stadium({ d, club, date, off, busy, onBuild, pick }: { d: WorksView; club: ClubView; date: string; off: boolean; busy: boolean; onBuild: (side: Side) => Promise<void>; pick: ReactNode }) {

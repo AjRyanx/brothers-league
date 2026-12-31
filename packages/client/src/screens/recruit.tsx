@@ -4,7 +4,7 @@ import { aboveIn, alike, FIGURES, type FigureId, fits, KEY, PAGES, type Part, PR
 import type { MarketRow, MoneyView, NumbersView, PlayerCard, PlayerRow, RankedMan, RecruitView, FollowView } from '@bl/server/protocol';
 import type { Position } from '@bl/shared';
 import { Away, Card, cash, Club, Face, Level, lv, Ovr, Pick, plural, seasonName, Word } from '../bits.tsx';
-import { call } from '../net.ts';
+import { cached, call } from '../net.ts';
 import { clubOf, fail, go, refresh, useApp } from '../state.ts';
 import { cap, countryOf, landOf } from '../words.ts';
 import { ord } from './club.tsx';
@@ -21,7 +21,10 @@ let kept: Search | undefined;
 export interface Recruiting { view: RecruitView; s: Search; put: (x: Partial<Search>) => void; draft: (role: RoleId) => void; set: (v: Partial<RecruitView>) => void }
 /** The page and the card beside it work on the same search */
 export function useRecruit(on: boolean, like?: number): Recruiting | undefined {
-  const { home } = useApp(), [view, setView] = useState<RecruitView>(), [s, setS] = useState(kept), put = (x: Partial<Search>) => setS((was) => (kept = { ...was!, ...x })), year = s?.year;
+  const { home } = useApp(), [view, setView] = useState<RecruitView | undefined>(() => cached('recruit', kept?.year === undefined ? undefined : { year: kept.year })), [s, setS] = useState<Search | undefined>(() => {
+    const d = view?.drafts.find((q) => q.role === 'ball-winner');
+    return kept ?? (d && { from: d.role, work: d.work, parts: d.parts, f: ANY, sort: ['score', false], view: 'list', like });
+  }), put = (x: Partial<Search>) => setS((was) => (kept = { ...was!, ...x })), year = s?.year;
   useEffect(() => { if (!on) return; let live = true; call('recruit', year === undefined ? undefined : { year }).then((v) => { if (!live) return; setView(v); setS((was) => { const d = v.drafts.find((q) => q.role === 'ball-winner')!; kept = { ...(was ?? { from: d.role, work: d.work, parts: d.parts, f: ANY, sort: ['score', false], view: 'list' }), ...(like !== undefined && !was?.like && { like }) }; return kept; }); }).catch(fail); return () => { live = false; }; }, [on, home, year]);
   useEffect(() => { if (like !== undefined && s) put({ like, f: ANY }); }, [like]);
   if (!on || !view || !s) return undefined;

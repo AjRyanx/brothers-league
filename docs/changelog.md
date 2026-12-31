@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- League menus now keep the current page visible while opening the next one. Menu data, fonts and portraits are prepared ahead of navigation.
+
 ## 0.1.2
 
 - Fixed update popups not appearing when GitHub's hourly check limit for the home network ran out or when a release was still uploading.

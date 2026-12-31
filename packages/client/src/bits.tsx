@@ -23,7 +23,7 @@ export function sitterOf({ who, clothes, colours = PLAIN }: FaceProps): Sitter {
   const man = typeof clothes !== 'object';
   return { id: who.id, age: who.age, g: who.g, clothes: man ? { tie: colours } : clothes, look: man && clothes && clothes !== 'suit' ? { ...who.look, wear: { is: clothes, c: who.id % 3 } } : who.look };
 }
-/** The 3D head photo. It is asked for when it comes near the screen, and until it is there the circle is empty. */
+/** The 3D head photo. It is asked for when it comes near the screen, and the initials keep the player identifiable until it arrives. */
 function Photo(p: FaceProps) {
   const { who, size = 34 } = p, box = useRef<HTMLSpanElement>(null), sitter = sitterOf(p);
   const key = keyOf(sitter), [shot, set] = useState<{ key: string; url: string | null }>(), url = taken(key) ?? (shot?.key === key ? shot.url : undefined);
@@ -35,7 +35,7 @@ function Photo(p: FaceProps) {
     return () => { sees.disconnect(); stop?.(); };
   }, [key]);
   if (url === null) return <Drawn {...p} />;
-  return <span ref={box} className="face" style={{ '--s': `${size}px` } as CSSProperties} data-ready={!!url}><svg viewBox="0 0 1 1" width={size} height={size} role="img" aria-label={who.name ?? ''}>{url && <image href={url} width="1" height="1" />}</svg></span>;
+  return <span ref={box} className="face" style={{ '--s': `${size}px` } as CSSProperties} data-ready={!!url}><svg viewBox="0 0 1 1" width={size} height={size} role="img" aria-label={who.name ?? ''}>{url ? <image href={url} width="1" height="1" /> : <text x=".5" y=".65" fontSize=".42" fontWeight="700" textAnchor="middle" fill="#40554f">{who.name?.split(/\s+/).slice(0, 2).map((word) => word[0]).join('')}</text>}</svg></span>;
 }
 /** A face in the look this computer chose: a 3D photo or drawn */
 export const Face = (p: FaceProps) => (usePlayers() === '3d' ? <Photo {...p} /> : <Drawn {...p} />);

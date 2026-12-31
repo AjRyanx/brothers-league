@@ -13,14 +13,17 @@ import { follow, Visit, Waiting } from './visits.tsx';
 
 interface Data { team: TeamView; own: PlayerRow[]; /** the next opponent's men, and whose they are */ them?: { club: number; rows: PlayerRow[] }; last: { f: FixtureView; report?: MatchReport }[]; days: Map<string, DayView>; /** his matches of this season */ past: PastView[]; /** the next ones, before the first is played */ first: FixtureView[]; mine: FixtureView[] }
 /** What the screen needs besides `home` itself. The old answer stays until the new one is there. */
+const recent = new WeakMap<Home, Data>();
 function useData(home: Home): Data | undefined {
-  const [d, setD] = useState<Data>(), me = home.manager.club, o = home.opponent?.club;
+  const [d, setD] = useState<Data | undefined>(() => recent.get(home)), me = home.manager.club, o = home.opponent?.club;
   useEffect(() => {
     let on = true;
     const months = [...new Set([home.today, ...home.week].map((x) => x.date.slice(0, 7)))];
     Promise.all([call('team', {}), call('squad', { club: me }), o ? call('squad', { club: o }) : undefined, call('fixtures', { club: me }), call('season.past'), ...months.map((month) => call('calendar', { month }))] as const).then(async ([team, own, rows, mine, past, ...days]) => {
       const last = await Promise.all((mine as FixtureView[]).filter((f) => f.score).slice(-5).reverse().map(async (f) => ({ f, report: f.reported ? await call('report', { round: f.round }) : undefined })));
-      if (on) setD({ team: team as TeamView, own: own as PlayerRow[], them: o && rows ? { club: o, rows: rows as PlayerRow[] } : undefined, last, days: new Map((days as DayView[][]).flat().map((x) => [x.date, x])), past: past as PastView[], mine: mine as FixtureView[], first: last.length ? [] : (mine as FixtureView[]).filter((f) => !f.score).slice(0, 5) });
+      if (!on) return;
+      const data: Data = { team: team as TeamView, own: own as PlayerRow[], them: o && rows ? { club: o, rows: rows as PlayerRow[] } : undefined, last, days: new Map((days as DayView[][]).flat().map((x) => [x.date, x])), past: past as PastView[], mine: mine as FixtureView[], first: last.length ? [] : (mine as FixtureView[]).filter((f) => !f.score).slice(0, 5) };
+      recent.set(home, data); setD(data);
     }).catch(fail);
     return () => { on = false; };
   }, [home, me, o]);

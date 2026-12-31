@@ -1,3 +1,4 @@
+import { menuIdle } from '../menu-idle.ts';
 /** The 3D men of the menus: Home, the player card and the manager behind the main menu. One small studio for all of them, with one graphics context: each man is photographed there, and his picture goes to the canvas on the screen. */
 import { gloved } from './gloves.ts';
 import { shod } from './boots-real.ts';
@@ -249,10 +250,14 @@ export function portrait(who: Sitter, frame: Framing, canvas: HTMLCanvasElement,
     stop = () => { sees.disconnect(); off(); };
   };
   void recall(kept).then(async (p) => {
-    if (!p || !(await paint(p, canvas, () => gone).catch(() => false))) return start();
+    if (gone) return;
+    if (!p || !(await paint(p, canvas, () => gone).catch(() => false))) {
+      if (!who.award) await menuIdle();
+      return start();
+    }
     onReady();
     // the page shows the picture first: making him holds it up for a moment
-    later = window.setTimeout(start, 60);
+    later = window.setTimeout(() => void menuIdle().then(start), 60);
   });
   return () => { gone = true; clearTimeout(later); stop(); };
 }

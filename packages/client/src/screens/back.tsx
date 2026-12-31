@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { BackPlace, BackReport } from '@bl/server/protocol';
 import { Badge, cash, day as words, Score, plural } from '../bits.tsx';
+import { useOpening } from '../opening.tsx';
 import { call } from '../net.ts';
 import { clubOf, fail, go, refresh, set, useApp } from '../state.ts';
 import { ord } from './club.tsx';
@@ -9,10 +10,10 @@ import { follow, toLink } from './visits.tsx';
 
 const stood = (p: BackPlace) => (p.played ? `${ord(p.place)}, ${p.points} points from ${plural(p.played, 'match', 'matches')}` : 'No match played');
 export function Back() {
-  const app = useApp(), home = app.home!, me = home.manager.club, [r, setR] = useState<BackReport | null>();
+  const app = useApp(), home = app.home!, me = home.manager.club, [r, setR] = useState<BackReport | null>(useOpening(() => [call('back')])[0]);
   useEffect(() => { let on = true; call('back').then((b) => { if (on) setR(b); }).catch(fail); return () => { on = false; }; }, [home]);
   const done = () => void call('back.seen').then(() => { set({ stopped: undefined }); return refresh(); }).catch(fail);
-  if (!r) return null;
+  if (!r) return <button className="bt" onClick={done}>Return to club</button>;
   const count = (w: number) => r.results.filter((f) => { const i = f.home === me ? 0 : 1; return Math.sign(f.score![i] - f.score![1 - i]!) === w; }).length;
   const why = app.stopped?.holiday ? app.stopped : undefined, change = r.money.now - r.money.then;
   const man = (p: { id: number; name: string }) => <button className="link" onClick={() => go({ at: 'squad', player: p.id })}>{p.name}</button>;

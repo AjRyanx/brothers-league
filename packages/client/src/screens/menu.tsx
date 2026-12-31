@@ -15,11 +15,11 @@ const BUSY = 'You are hosting a league. Stop hosting first, under Online.';
 type Desktop = { quit(): Promise<unknown> };
 
 export function Menu() {
-  const app = useApp(), hosting = !!app.place?.lobby, [every, setSaves] = useState<SaveInfo[]>(), saves = every?.filter((s) => !s.online), [pane, setPane] = useState<Pane | undefined>(hosting ? 'online' : undefined), [trying, setTrying] = useState<Scene>(), list = useRef<HTMLDivElement>(null);
+  const app = useApp(), hosting = !!app.place?.lobby, [every, setSaves] = useState<SaveInfo[]>([]), saves = every.filter((s) => !s.online), [pane, setPane] = useState<Pane | undefined>(hosting ? 'online' : undefined), [trying, setTrying] = useState<Scene>(), list = useRef<HTMLDivElement>(null);
   const load = () => void call('saves').then(setSaves).catch(fail);
-  useEffect(load, [hosting]);
+  useEffect(() => { if (app.place?.host) load(); }, [hosting, app.place?.host]);
   useEffect(() => { if (hosting) setPane('online'); }, [hosting]);
-  const last = saves?.find((s) => s.open) ?? saves?.[0], [looking, setLooking] = useState<SaveInfo>(), scene = (pane === 'new' || pane === 'online' ? trying : pane === 'load' ? looking : undefined) ?? last ?? FIRST;
+  const last = saves.find((s) => s.open) ?? saves[0], [looking, setLooking] = useState<SaveInfo>(), scene = (pane === 'new' || pane === 'online' ? trying : pane === 'load' ? looking : undefined) ?? last ?? FIRST;
   useEffect(() => paint(scene.colours), [scene]);
   const open = (s: SaveInfo) => { if (s.open && app.home) { go({ at: 'club' }); return; } set({ working: true }); call('open', { file: s.file }).then(enter).catch(fail).finally(() => set({ working: false })); };
   const show = (p: Pane) => { setPane(pane === p ? undefined : p); setLooking(undefined); setTrying(undefined); };
@@ -34,16 +34,15 @@ export function Menu() {
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, []);
-  if (!saves || !every) return <div className="menu" />;
   return <div className="menu">
     <DressingRoom scene={scene} />
     <div className="menu-list" ref={list}>
       <h1>Brothers<br />League</h1>
       <nav aria-label="Main menu">
         {last && <button className="cont" aria-current={!pane || undefined} disabled={app.working || hosting} title={hosting ? BUSY : undefined} onClick={() => open(last)}><span>Continue</span><span className="which"><span className="art" dangerouslySetInnerHTML={{ __html: badgeSvg(last.badge, 38, last.club) }} /><span><b>{last.club}</b><small>{last.name}, {date(last.date, true)}</small><small>{last.open && app.live ? 'Match in progress' : saved(last.changed)}</small></span></span></button>}
-        <button aria-current={pane === 'new' || (!last && !pane) || undefined} disabled={hosting} title={hosting ? BUSY : undefined} onClick={() => show('new')}>New game</button>
+        <button aria-current={pane === 'new' || (!last && !pane) || undefined} disabled={!app.place || hosting} title={hosting ? BUSY : undefined} onClick={() => show('new')}>New game</button>
         <button aria-current={pane === 'load' || undefined} disabled={!saves.length || hosting} title={hosting ? BUSY : undefined} onClick={() => show('load')}>Load game</button>
-        <button aria-current={pane === 'online' || undefined} onClick={() => show('online')}>Online</button>
+        <button disabled={!app.place} aria-current={pane === 'online' || undefined} onClick={() => show('online')}>Online</button>
         {(window as unknown as { desktop?: Desktop }).desktop && <button onClick={() => void (window as unknown as { desktop: Desktop }).desktop.quit()}>Quit game</button>}
       </nav>
     </div>

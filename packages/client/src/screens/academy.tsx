@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { ASKS, type BoyKind, type Focus, FOCUS, focusesFor, LOOK, type LookIn, YOUTH } from '@bl/engine';
 import type { YouthBoy, YouthView } from '@bl/server/protocol';
 import { Bars, Card, cash, Face, Pick } from '../bits.tsx';
+import { useOpening } from '../opening.tsx';
 import { call } from '../net.ts';
 import { clubOf, fail, go, refresh, useApp } from '../state.ts';
 
@@ -14,7 +15,7 @@ let last: number | undefined;
 
 export function Academy({ side }: { side: ReactNode }) {
   const home = useApp().home!, club = clubOf(home.manager.club);
-  const [d, setD] = useState<YouthView>(), [open, setOpen] = useState(last), [ask, setAsk] = useState<'up' | 'release'>(), [busy, setBusy] = useState(false);
+  const [d, setD] = useState<YouthView>(useOpening(() => [call('youth')])[0]), [open, setOpen] = useState(last), [ask, setAsk] = useState<'up' | 'release'>(), [busy, setBusy] = useState(false);
   useEffect(() => { let on = true; call('youth').then((r) => { if (on) setD(r); }).catch(fail); return () => { on = false; }; }, [home]);
   useEffect(() => { last = open; setAsk(undefined); }, [open]);
   const off = busy || !!home.handed, b = d?.boys.find((q) => q.id === open) ?? d?.boys[0];
@@ -70,7 +71,7 @@ export function Academy({ side }: { side: ReactNode }) {
 /** Read-only academy scouting summary for the Scouting screen. */
 export function AcademyScoutingStatus() {
   const home = useApp().home!;
-  const [d, setD] = useState<YouthView>();
+  const [d, setD] = useState<YouthView>(useOpening(() => [call('youth')])[0]);
   useEffect(() => {
     let on = true;
     call('youth').then((r) => { if (on) setD(r); }).catch(fail);
@@ -78,10 +79,8 @@ export function AcademyScoutingStatus() {
   }, [home]);
 
   return <Card title="Academy scouting">
-    {d ? <>
       <p>Current region: {LOOK[d.where].name}</p>
       <p className="soft small">Youth intake: {d.boys.length} of {d.cap} places. A new class comes every July.</p>
       <button className="link" onClick={() => go({ at: 'mine', tab: 'academy' })}>Club → Academy</button>
-    </> : <p className="soft">Loading academy scouting…</p>}
   </Card>;
 }

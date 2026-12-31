@@ -157,6 +157,6 @@ function Newcomer({ onLook, title, back }: { onLook: Show; title: string; back?:
     </div>
     <h3>Clubs close in strength</h3>
     <PickClub clubs={clubs} value={club} onPick={setClub} />
-    <button className="go big" disabled={app.working || !club}>{mine ? `Join with ${mine.name}` : 'Loading clubs…'}</button>
+    <button className="go big" disabled={app.working || !club}>{mine ? `Join with ${mine.name}` : 'Choose a club'}</button>
   </form>;
 }

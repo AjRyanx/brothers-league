@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), out = join(root, '..', 'windows'), name = 'Brothers League', folder = join(out, name), app = join(folder, 'app');
+const updateOnly = process.argv.includes('--update-only');
+const payload = updateOnly ? join(root, '..', 'installers', 'update-work', 'game') : app;
 const node = `node-v${process.versions.node}-win-x64`, exe = join(out, 'cache', `${node}.exe`);
 
 if (process.argv.includes('get-node') && !existsSync(exe)) {
@@ -19,15 +21,15 @@ if (process.argv.includes('get-node') && !existsSync(exe)) {
 }
 
 execFileSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit' });
-rmSync(folder, { recursive: true, force: true });
-const copy = (from, to = from) => cpSync(join(root, from), join(app, to), { recursive: true, filter: (f) => !f.endsWith('.DS_Store') });
+rmSync(updateOnly ? payload : folder, { recursive: true, force: true });
+const copy = (from, to = from) => cpSync(join(root, from), join(payload, to), { recursive: true, filter: (f) => !f.endsWith('.DS_Store') });
 for (const p of ['server', 'engine', 'shared', 'art']) for (const x of ['package.json', 'src']) copy(`packages/${p}/${x}`);
 copy('packages/client/dist');
 copy('docs/tactic-files.md');
 copy('node_modules/ws');
 
 // Node does not read TypeScript under node_modules, so the game's own packages are looked up where they lie.
-writeFileSync(join(app, 'find.mjs'), `import { readFileSync } from 'node:fs';
+writeFileSync(join(payload, 'find.mjs'), `import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 registerHooks({
@@ -41,7 +43,7 @@ registerHooks({
 });
 `);
 
-writeFileSync(join(app, 'start.mjs'), `import { spawn } from 'node:child_process';
+writeFileSync(join(payload, 'start.mjs'), `import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const beside = (name) => fileURLToPath(new URL('../' + name, import.meta.url)), port = process.env.PORT ?? '4310';
@@ -60,6 +62,14 @@ try {
   show();
 }
 `);
+
+if (updateOnly) {
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const archive = join(root, '..', 'installers', `Brothers-League-game-v${version}.zip`);
+  rmSync(archive, { force: true });
+  execFileSync('zip', ['-qr', archive, 'game'], { cwd: join(payload, '..') });
+  process.exit(0);
+}
 
 const windows = (text) => text.replaceAll('\n', '\r\n');
 writeFileSync(join(folder, 'Start Brothers League.bat'), windows(`@echo off

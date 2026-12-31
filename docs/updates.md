@@ -28,7 +28,7 @@ The check reads `https://github.com/<owner>/<repo>/releases/latest` (redirect to
    git push origin v0.1.1
    ```
 
-4. The `Build and publish Brothers League updates` workflow runs automatically. It verifies the tag, builds the installers and update bundle, then publishes the versioned game bundle to GitHub Releases.
+4. The `Build and publish Brothers League updates` workflow runs automatically. It verifies the tag, builds the game update bundle, then publishes the versioned game bundle to GitHub Releases.
 5. Check the workflow run and the new release in GitHub. Players on the update-enabled app get the prompt on launch, or can choose **Game → Check for updates**.
 
 Routine releases upload the game bundle, not platform installers. To publish new Mac and Windows installers for a desktop-shell, Electron, Node runtime, or native-permission change, open the workflow's **Run workflow** form at the matching `v<VERSION>` tag and enable `publish_installers`.

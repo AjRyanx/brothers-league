@@ -1,6 +1,5 @@
 import { isCup, roundName } from '@bl/engine';
-import { Back } from './screens/back.tsx';
-import { StrictMode, useEffect } from 'react';
+import { StrictMode, Suspense, lazy, useEffect, useDeferredValue, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Badge, day, Face, hour, seasonName, sitterOf } from './bits.tsx';
 import { prepareFaces } from './faces.ts';
@@ -11,16 +10,19 @@ import { Find } from './find.tsx';
 import { Music, useQuiet } from './music.tsx';
 import { Preferences } from './prefs-panel.tsx';
 import { Peek } from './peek.tsx';
-import { Arrived } from './screens/club.tsx';
 import { backToMatch, beforeMatch, begin, clubOf, get, go, kickoff, nextAsk, onward, passBy, quick, type Route, set, sendIn, skipDays, stepAsk, stopSim, submit, useApp } from './state.ts';
-import { ClubScreen } from './screens/club.tsx';
+import { Muster, waitsFor } from './muster.tsx';
+import { PlayingBar } from './playing.tsx';
+import { menFiles, playersSetting } from './match/men-files.ts';
+
+
+import { Back } from './screens/back.tsx';
+import { Arrived, ClubScreen } from './screens/club.tsx';
 import { Asks } from './screens/visits.tsx';
 import { Menu } from './screens/menu.tsx';
 import { Summer } from './screens/summer.tsx';
 import { CatchUp, Evening } from './screens/evening.tsx';
 import { Guest } from './screens/online.tsx';
-import { Muster, waitsFor } from './muster.tsx';
-import { PlayingBar } from './playing.tsx';
 import { Report } from './screens/report.tsx';
 import { Squad } from './screens/squad.tsx';
 import { Season } from './screens/season.tsx';
@@ -29,15 +31,25 @@ import { AcademyScoutingStatus } from './screens/academy.tsx';
 import { Mine } from './screens/mine.tsx';
 import { Transfers } from './screens/transfers.tsx';
 import { Team } from './screens/team.tsx';
-import { menFiles, playersSetting } from './match/men-files.ts';
-import { MatchScreen } from './match/screen.tsx';
-import { GalaShow } from './match/gala.tsx';
-import { MomentShow } from './match/moment.tsx';
+import { PageError, warmPages } from './opening.tsx';
+
+const MatchScreen = lazy(() => import('./match/screen.tsx').then((m) => ({ default: m.MatchScreen })));
+const GalaShow = lazy(() => import('./match/gala.tsx').then((m) => ({ default: m.GalaShow })));
+const MomentShow = lazy(() => import('./match/moment.tsx').then((m) => ({ default: m.MomentShow })));
 
 const NAV: [Route['at'], string][] = [['club', 'Home'], ['team', 'Team'], ['squad', 'Squad'], ['scouting', 'Scouting'], ['transfers', 'Transfers'], ['season', 'Season'], ['mine', 'Club'], ['finances', 'Finances'], ['staff', 'Staff']];
 function App() {
   useEffect(() => { const scale = Number(localStorage.getItem('bl.ui-scale') ?? 100); document.documentElement.style.setProperty('--ui-scale', String(Math.max(80, Math.min(100, scale)) / 100)); }, []);
-  const app = useApp(), { route, home } = app;
+  const app = useApp(), { route, home } = app, page = useMemo(() => ({ route, fresh: app.fresh }), [route, app.fresh]);
+  const deferred = useDeferredValue(page);
+  // A menu or a finished match has no content inside the league's main panel.
+  const { route: screenRoute, fresh } = deferred.route.at === 'match' && !app.live ? page : deferred;
+  const paused = !!(app.live || app.sim || app.passing || app.working || !app.linked || route.at === 'menu');
+  useEffect(() => {
+    if (!home || paused) return;
+    const id = home.manager.club;
+    return warmPages(id, clubOf(id).division === 2 ? 2 : 1);
+  }, [home, paused]);
   useQuiet(route.at === 'match' && !!app.live);
   // the faces of your squad and staff are taken ahead, so that their pages have them
   const mine = home?.manager.club, players = usePlayers(), ahead = players === '3d' && !app.live;
@@ -70,15 +82,15 @@ function App() {
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, []);
-  if (!app.place) return <div className="menu">{!app.linked && <p className="waiting">The game is not answering. Trying again…</p>}</div>;
+  if (!app.place) return <><Menu />{!app.linked && <Problem text="The game is not answering. Trying again…" />}</>;
   if (app.recap) return <><Evening recap={app.recap} />{app.problem && <Problem text={app.problem} />}</>;
-  if (!app.place.host && (route.at === 'menu' || !home)) return <><Guest place={app.place} /><Music corner /><Preferences corner />{app.problem && <Problem text={app.problem} />}</>;
-  if (route.at === 'menu' || !home) return <><Menu /><Music corner /><Preferences corner />{app.problem && <Problem text={app.problem} />}</>;
-  if (route.at === 'match' && app.live) return <><MatchScreen key={`${app.live.round}/${app.live.home}`} live={app.live} />{app.problem && <Problem text={app.problem} />}</>;
+  if (!app.place.host && (screenRoute.at === 'menu' || !home)) return <><Guest place={app.place} /><Music corner /><Preferences corner />{app.problem && <Problem text={app.problem} />}</>;
+  if (screenRoute.at === 'menu' || !home) return <><Menu /><Music corner /><Preferences corner />{app.problem && <Problem text={app.problem} />}</>;
+  if (screenRoute.at === 'match' && app.live) return <><MatchScreen key={`${app.live.round}/${app.live.home}`} live={app.live} />{app.problem && <Problem text={app.problem} />}</>;
   const club = clubOf(home.manager.club), lobby = app.place.lobby, now = app.passing ?? home.today, w = home.watch, n = home.next, who = home.handed ? [] : (app.asks ?? []).filter((q) => q.id !== app.asking && !app.left?.includes(q.id)), open = app.asks?.length ?? 0, lost = app.asks?.find((q) => q.loses)?.loses, on = (run: () => void) => () => { if (!stepAsk()) run(); }, end = (to?: string | false) => (lost ? `${lost} may leave` : open ? `${to ? `${to}, ` : ''}${open} left open` : to || undefined);
   // the hour of his match: from Home and from his team it is one step to the match, from elsewhere the way leads to Home
   const eve = beforeMatch(home) && !app.live, dressing = eve && (route.at === 'club' || route.at === 'team');
-  return <div className="app" data-at={route.at === 'club' && (home.missed || home.summer) && !app.live ? 'catchup' : route.at} data-eve={eve || undefined}>
+  return <div className="app" data-at={screenRoute.at === 'club' && (home.missed || home.summer) && !app.live ? 'catchup' : screenRoute.at} data-eve={eve || undefined}>
     {!app.live && !home.handed && !app.passing && !home.missed && !home.summer && <Asks home={home} />}
     <header>
       <button className="brand" title={home.manager.name} onClick={() => go({ at: 'club' })}><Badge club={club} size={34} /><span><b>{club.name}</b><small className="sub num">{lobby && `${home.manager.name}. `}<span role="link" tabIndex={0} className="today today-link" title="Open calendar" onClick={(e) => { e.stopPropagation(); go({ at: 'season', tab: 'calendar', month: now.date.slice(0, 7) }); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); go({ at: 'season', tab: 'calendar', month: now.date.slice(0, 7) }); } }}>{day(now.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, {hour(app.passing?.clock ?? home.clock)}</span>. {home.over ? 'Season over' : `Season ${seasonName(home.year)}, ${home.next && isCup(home.next.round) ? roundName(home.next.round) : `matchday ${home.round + 1} of ${home.rounds}`}`}</small></span></button>
@@ -96,9 +108,11 @@ function App() {
     {lobby?.started && <Muster lobby={lobby} me={app.place.me!} host={app.place.host} over={home.over} />}
     {home.handed && <div className="notice">{home.handed} hosts this league now. This copy is only to look at.</div>}
     {!app.linked && <div className="notice">Connection lost. Trying again…</div>}
-    <main key={app.fresh}>{route.at === 'club' ? home.back && !app.live && !app.sim ? <Back /> : home.missed && !app.live ? <CatchUp home={home} missed={home.missed} /> : home.summer && !app.live ? <Summer home={home} summer={home.summer} /> : <ClubScreen home={home} /> : route.at === 'team' ? <Team player={route.player} replace={route.replace} at={route.tab} /> : route.at === 'squad' ? <Squad key={route.club ?? 0} club={route.club ?? club.id} player={route.player} /> : route.at === 'transfers' ? <Transfers key={`${route.offer}/${route.keep}/${route.like}`} like={route.like} tab={route.tab} player={route.player} offer={route.offer} keep={route.keep} /> : route.at === 'scouting' ? <Transfers key={`scouting/${route.tab}/${route.like}`} scouting tab={route.tab === 'briefs' ? 'recruit' : route.tab} like={route.like} player={route.player} scoutingStaffContent={<><StaffProfiles /><AcademyScoutingStatus /></>} /> : route.at === 'season' ? <Season tab={route.tab} division={route.division} month={route.month} day={route.day} /> : route.at === 'mine' ? <Mine key={`${route.club ?? ''}/${route.tab ?? ''}`} tab={route.tab} club={route.club} /> : route.at === 'finances' ? <Mine key={`finances/${route.tab ?? 'now'}`} tab={route.tab === 'deals' ? 'sponsors' : 'money'} financeView={route.tab ?? 'now'} /> : route.at === 'staff' ? <Staff job={route.job} tab={route.tab} money={route.money} /> : route.at === 'report' ? <Report key={route.round} round={route.round} part={route.part} /> : null}</main>
+    <main key={fresh}><PageError key={screenRoute.at}>{screenRoute.at === 'club' ? home.back && !app.live && !app.sim ? <Back /> : home.missed && !app.live ? <CatchUp home={home} missed={home.missed} /> : home.summer && !app.live ? <Summer home={home} summer={home.summer} /> : <ClubScreen home={home} /> : screenRoute.at === 'team' ? <Team player={screenRoute.player} replace={screenRoute.replace} at={screenRoute.tab} /> : screenRoute.at === 'squad' ? <Squad key={screenRoute.club ?? 0} club={screenRoute.club ?? club.id} player={screenRoute.player} /> : screenRoute.at === 'transfers' ? <Transfers key={`${screenRoute.offer}/${screenRoute.keep}/${screenRoute.like}`} like={screenRoute.like} tab={screenRoute.tab} player={screenRoute.player} offer={screenRoute.offer} keep={screenRoute.keep} /> : screenRoute.at === 'scouting' ? <Transfers key={`scouting/${screenRoute.tab}/${screenRoute.like}`} scouting tab={screenRoute.tab === 'briefs' ? 'recruit' : screenRoute.tab} like={screenRoute.like} player={screenRoute.player} scoutingStaffContent={<><StaffProfiles /><AcademyScoutingStatus /></>} /> : screenRoute.at === 'season' ? <Season tab={screenRoute.tab} division={screenRoute.division} month={screenRoute.month} day={screenRoute.day} /> : screenRoute.at === 'mine' ? <Mine key={`${screenRoute.club ?? ''}/${screenRoute.tab ?? ''}`} tab={screenRoute.tab} club={screenRoute.club} /> : screenRoute.at === 'finances' ? <Mine key={`finances/${screenRoute.tab ?? 'now'}`} tab={screenRoute.tab === 'deals' ? 'sponsors' : 'money'} financeView={screenRoute.tab ?? 'now'} /> : screenRoute.at === 'staff' ? <Staff job={screenRoute.job} tab={screenRoute.tab} money={screenRoute.money} /> : screenRoute.at === 'report' ? <Report key={screenRoute.round} round={screenRoute.round} part={screenRoute.part} /> : null}</PageError></main>
+    <Suspense fallback={null}>
     {app.gala && <GalaShow />}
     {app.moments?.[0] && !app.live && !app.passing && !app.sim && !home.back && <MomentShow key={`${app.moments[0].kind}${app.moments[0].id}`} moment={app.moments[0]} />}
+    </Suspense>
     {app.finding && <Find home={home} />}
     {app.leaving && <div className="veil exit-confirm" onMouseDown={(e) => { if (e.target === e.currentTarget) set({ leaving: false }); }}><section role="dialog" aria-modal="true" aria-labelledby="exit-title"><h2 id="exit-title">Return to the main menu?</h2><p>Your league save is kept. You can come back to it from the menu.</p><div><button className="bar2" autoFocus onClick={() => set({ leaving: false })}>Stay in game</button><button className="ready" onClick={() => { set({ leaving: false }); go({ at: 'menu' }); }}>Exit to menu</button></div></section></div>}
     <Peek />
@@ -117,4 +131,4 @@ const Problem = ({ text }: { text: string }) => <div className="toast" role="ale
 begin();
 // ready long before the first kick-off. A match that finds them missing tries again.
 if (playersSetting.get() === '3d') menFiles().catch(() => {});
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><Suspense fallback={<div className="menu"><div className="menu-list"><h1>Brothers<br />League</h1></div></div>}><App /></Suspense></StrictMode>);

@@ -39,6 +39,6 @@ export function NewGame({ onLook, online }: { onLook: (s: Scene) => void; online
     </div>
     <div className="row sp"><h3>{all ? 'Every Division 1 club' : 'Mid-table clubs, close in strength'}</h3><span className="row">{!online && <button type="button" className="bt" onClick={() => setAll(!all)}>{all ? 'Only mid-table' : 'Show all twenty'}</button>}<button type="button" className="bt" title="New names, players and strengths" onClick={() => setSeed(Math.random().toString(36).slice(2, 8))}>Another world</button></span></div>
     <PickClub clubs={shown} value={club} onPick={setClub} />
-    <button className="go big" disabled={app.working || !mine}>{app.working ? 'Making the world…' : mine ? (online ? 'Open the lobby' : `Take over ${mine.name}`) : 'Loading clubs…'}</button>
+    <button className="go big" disabled={app.working || !mine}>{app.working ? 'Making the world…' : mine ? (online ? 'Open the lobby' : `Take over ${mine.name}`) : 'Choose a club'}</button>
   </form>;
 }

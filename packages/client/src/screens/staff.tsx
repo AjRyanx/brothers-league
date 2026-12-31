@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { isTrainer, JOB_NAME, JOBS, RENOWN, type StaffJob, TASKS } from '@bl/engine';
 import type { DoingView, FreeView, JobsPage, OtherView, PersonView, StaffPage } from '@bl/server/protocol';
 import { Bars, Card, cash, Club, date, Diff, Face, Ovr, Pick, plural, STYLE_NAME } from '../bits.tsx';
+import { useOpening } from '../opening.tsx';
 import { call } from '../net.ts';
 import { clubOf, fail, go, refresh, set, stay, useApp } from '../state.ts';
 import { amount, exact, longDay, Money } from './deals.tsx';
@@ -61,12 +62,11 @@ const says = (m: StaffPage['moves'][number]): string => { const club = clubOf(m.
 const shortName = (n: string): string => n.slice(n.indexOf(' ') + 1);
 let last: StaffJob = 'assistant', from: StaffJob | 'all' = 'all', where: 'free' | 'club' = 'free';
 export function Staff({ job, tab = 'people', money }: { job?: StaffJob; tab?: 'people' | 'jobs' | 'market' | 'training'; money?: boolean }) {
-  const home = useApp().home!, club = clubOf(home.manager.club), [d, setD] = useState<StaffPage>(), [open, setOpen] = useState<StaffJob>(job ?? last), [sure, setSure] = useState(false), [signs, setSigns] = useState(false), [post, setPost] = useState<StaffJob | 'all'>(tab === 'market' && job ? job : from), [pick, setPick] = useState<number>(), [at, setAt] = useState(where), [busy, setBusy] = useState(false), [work, setWork] = useState<JobsPage>();
+  const home = useApp().home!, club = clubOf(home.manager.club), [d, setD] = useState<StaffPage>(useOpening(() => [call('staff')])[0]), [open, setOpen] = useState<StaffJob>(job ?? last), [sure, setSure] = useState(false), [signs, setSigns] = useState(false), [post, setPost] = useState<StaffJob | 'all'>(tab === 'market' && job ? job : from), [pick, setPick] = useState<number>(), [at, setAt] = useState(where), [busy, setBusy] = useState(false), [work, setWork] = useState<JobsPage>();
   useEffect(() => { let on = true; if (tab === 'people') call('jobs').then((x) => { if (on) setWork(x); }).catch(fail); return () => { on = false; }; }, [home, tab]);
   useEffect(() => { let on = true; call('staff').then((x) => { if (on) setD(x); }).catch(fail); return () => { on = false; }; }, [home]);
   useEffect(() => { if (job) { setOpen(job); if (tab === 'market') setPost(job); } }, [job, tab]);
   useEffect(() => { if (tab === 'training' || tab === 'jobs') return; last = open; from = post; setSure(false); setSigns(false); stay({ at: 'staff', job: tab === 'market' && post !== 'all' ? post : open, ...(tab === 'market' && { tab }) }); }, [open, post, tab]);
-  if (!d) return null;
   const face = (p: Pick<PersonView, 'job' | 'look' | 'age' | 'g'>, size: number, id = 7100 + JOBS.indexOf(p.job)) => <Face who={{ id, look: p.look, age: p.age, g: p.g }} size={size} clothes="tracksuit" colours={club.colours} />, p = d.people.find((q) => q.job === open), gap = d.empty.find((q) => q.job === open);
   const tabs = <Pick label="Staff" value={tab} options={[['people', 'My people'], ['jobs', 'Jobs'], ['training', 'Training'], ['market', 'Market']]} onChange={(t) => go(t === 'people' ? { at: 'staff', job: open } : { at: 'staff', tab: t })} />, find = (j: StaffJob) => go({ at: 'staff', tab: 'market', job: j });
   const purse = <span className="soft num">Budget {cash(d.money.budget)} a year. Wages {cash(d.money.wages)}. {d.money.until < 0 ? <span className="down">{cash(-d.money.until)} too little until June</span> : <>Left over in June: <b>{cash(d.money.until)}</b></>} {!home.handed && <button type="button" className="link" onClick={() => go({ at: 'mine', tab: 'money' })}>Allocate</button>}</span>;
@@ -121,9 +121,8 @@ export function Staff({ job, tab = 'people', money }: { job?: StaffJob; tab?: 'p
 
 /** Read-only Scout and Analyst profiles for the Scouting screen. Staff remains the place for all staff actions. */
 export function StaffProfiles() {
-  const home = useApp().home!, club = clubOf(home.manager.club), [d, setD] = useState<StaffPage>();
+  const home = useApp().home!, club = clubOf(home.manager.club), [d, setD] = useState<StaffPage>(useOpening(() => [call('staff')])[0]);
   useEffect(() => { let on = true; call('staff').then((x) => { if (on) setD(x); }).catch(fail); return () => { on = false; }; }, [home]);
-  if (!d) return null;
   const people = d.people.filter((p) => p.job === 'scout' || p.job === 'analyst');
   const face = (p: PersonView) => <Face who={{ id: 7100 + JOBS.indexOf(p.job), look: p.look, age: p.age, g: p.g }} size={52} clothes="tracksuit" colours={club.colours} />;
   return <Card title="Scout and analyst" side={<button className="link" onClick={() => go({ at: 'staff', job: 'scout' })}>Staff: hiring and replacement</button>}>

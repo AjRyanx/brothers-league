@@ -1,10 +1,11 @@
 /** His club itself: what it wears, the ground, the academy and what it has done */
-import { type CSSProperties, useEffect, useState } from 'react';
+import { startTransition, type CSSProperties, useEffect, useState } from 'react';
 import { isShape, slotsOf, spotsOf, type Formation } from '@bl/engine';
 import type { ClubView, FixtureView, MoneyView, PastSeason, PlayerRow, RecordView, TableLine, TeamView, WorksView } from '@bl/server/protocol';
 import { Badge, Card, cash, Face, inLeague, KitPic, lv, Ovr, Pick, seasonName, STYLE_NAME } from '../bits.tsx';
 import { KitEditor } from '../kit-editor.tsx';
 import { onPitch, shortNames } from '../tactics.tsx';
+import { useOpening } from '../opening.tsx';
 import { call } from '../net.ts';
 import { clubOf, deepOf, fail, go, refresh, stay, useApp } from '../state.ts';
 import { Now } from './ahead.tsx';
@@ -130,11 +131,15 @@ function OtherClub({ clubId }: { clubId: number }) {
 
 function OwnClub({ tab, financeView }: { tab?: 'stadium' | 'money' | 'sponsors' | 'academy'; financeView?: 'now' | 'books' | 'deals' }) {
   const finance = financeView !== undefined;
-  const [at, setAt] = useState<'club' | 'stadium' | 'academy' | 'money'>(finance || tab === 'money' || tab === 'sponsors' ? 'money' : tab === 'academy' || tab === 'stadium' ? tab : 'club'), [money, setMoney] = useState<MoneyView>(), [view, setView] = useState<'now' | 'books' | 'deals'>(financeView ?? (tab === 'sponsors' ? 'deals' : 'now'));
-  const { home } = useApp(), club = clubOf(home!.manager.club), [d, setD] = useState<WorksView>(), [roster, setRoster] = useState<PlayerRow[]>([]), [fixtures, setFixtures] = useState<FixtureView[]>([]), [ask, setAsk] = useState<What>(), [busy, setBusy] = useState(false), [drawing, setDrawing] = useState(false), [past, setPast] = useState<PastSeason[]>([]), [team, setTeam] = useState<TeamView>(), [signed, setSigned] = useState<RecordView['signings']>([]), [side, setSide] = useState<'table' | 'signings' | 'honours' | 'academy'>('table');
+  const { home } = useApp(), club = clubOf(home!.manager.club);
+  const [works, history, people, games, lineup, record, funds] = useOpening(() => [
+    call('works'), call('history'), call('squad', { club: club.id }), call('fixtures', { club: club.id }), call('team', {}), call('record'), call('money'),
+  ]);
+  const [at, setAt] = useState<'club' | 'stadium' | 'academy' | 'money'>(finance || tab === 'money' || tab === 'sponsors' ? 'money' : tab === 'academy' || tab === 'stadium' ? tab : 'club'), [money, setMoney] = useState<MoneyView>(funds), [view, setView] = useState<'now' | 'books' | 'deals'>(financeView ?? (tab === 'sponsors' ? 'deals' : 'now'));
+  const [d, setD] = useState<WorksView>(works), [roster, setRoster] = useState<PlayerRow[]>(people), [fixtures, setFixtures] = useState<FixtureView[]>(games), [ask, setAsk] = useState<What>(), [busy, setBusy] = useState(false), [drawing, setDrawing] = useState(false), [past, setPast] = useState<PastSeason[]>(history), [team, setTeam] = useState<TeamView>(lineup), [signed, setSigned] = useState<RecordView['signings']>(record.signings), [side, setSide] = useState<'table' | 'signings' | 'honours' | 'academy'>('table');
   useEffect(() => { let on = true; Promise.all([call('works'), call('history'), call('squad', { club: club.id }), call('fixtures', { club: club.id }), call('team', {}), call('record'), call('money')]).then(([w, h, people, games, t, r, m]) => { if (on) { setD(w); setPast(h); setRoster(people); setFixtures(games); setTeam(t); setSigned(r.signings); setMoney(m); } }).catch(fail); return () => { on = false; }; }, [home, club.id]);
   useEffect(() => { if (finance) stay({ at: 'finances', tab: view }); else stay({ at: 'mine', ...(at !== 'club' && { tab: at }) }); if (at !== 'money') return; let on = true; call('money').then((r) => { if (on) setMoney(r); }).catch(fail); return () => { on = false; }; }, [at, home, finance, view]);
-  const pick = <Pick label="What to see" value={at} options={[['club', 'Your club'], ['stadium', 'Stadium'], ['academy', 'Academy']]} onChange={setAt} />;
+  const pick = <Pick label="What to see" value={at} options={[['club', 'Your club'], ['stadium', 'Stadium'], ['academy', 'Academy']]} onChange={(tab) => startTransition(() => setAt(tab))} />;
   const off = busy || !!home!.handed, on = (what: string) => d?.now.find((n) => n.what === what);
   const build = async (what: What) => { setBusy(true); try { setD(await call('build', { what })); setAsk(undefined); await refresh(); } catch (e) { fail(e); } finally { setBusy(false); } };
   const order = (what: What, cost: number, closed: string | undefined, name: string) => (on(what) ? <span className="soft small">Ready on {longDay(on(what)!.ends)}</span> : closed ? <span className="soft small">{closed}</span> : ask === what ? <span className="row"><button className="go" autoFocus disabled={off} onClick={() => void build(what)}>Pay {cash(cost)}</button><button className="bt" disabled={busy} onClick={() => setAsk(undefined)}>Not now</button></span> : <button className="bt" disabled={off} aria-label={`${name} for ${cash(cost)}`} onClick={() => setAsk(what)}>Build for {cash(cost)}</button>);

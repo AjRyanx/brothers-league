@@ -1,4 +1,5 @@
 /** The head photos of the 3D look. Each is taken once by the studio of the menus and then kept on this computer. */
+import { menuIdle } from './menu-idle.ts';
 import { photoOfHead, type Sitter } from './match/portrait.ts';
 
 /** a higher number when the 3D men look different: then they are all photographed again */
@@ -16,7 +17,7 @@ export const taken = (key: string): string | undefined => ready.get(key);
 export function holdFaces(on: boolean): void { held = on; if (!on) { for (let i = 0; i < TOGETHER; i++) void work(); void prepare(); } }
 
 /** photos taken side by side: while the graphics card gets ready for one man, the next is built */
-const TOGETHER = 4;
+const TOGETHER = 2;
 const busy = new Set<string>();
 /** men nobody is looking at yet: taken one at a time, when nothing else waits */
 const spare = new Map<string, Sitter>();
@@ -34,8 +35,13 @@ async function prepare(): Promise<void> {
       // what is on the screen goes first
       while (working && !held) await new Promise((ok) => setTimeout(ok, 100));
       if (held || broken) break;
+      if (ready.has(key) || busy.has(key) || waiting.has(key)) { spare.delete(key); continue; }
+      const saved = await read(key).catch(() => undefined);
+      if (saved) { spare.delete(key); give(key, saved); continue; }
+      await menuIdle();
+      if (held || broken) break;
       spare.delete(key);
-      if (ready.has(key) || busy.has(key) || waiting.has(key) || await read(key).catch(() => undefined)) continue;
+      if (ready.has(key) || busy.has(key) || waiting.has(key)) continue;
       busy.add(key);
       try { const blob = await photoOfHead(who, SIZE); void write(key, blob); give(key, blob); } catch { broken = true; give(key, undefined); }
       busy.delete(key);
@@ -56,6 +62,7 @@ async function work(): Promise<void> {
   if (working >= TOGETHER) return; working++;
   try {
     for (;;) {
+      await menuIdle();
       // the newest first: that is what is on the screen now
       const next = held ? undefined : [...waiting].filter(([k, j]) => j.fresh && !busy.has(k)).at(-1);
       if (!next) break;

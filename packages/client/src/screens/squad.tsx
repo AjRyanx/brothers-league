@@ -4,7 +4,8 @@ import { ATTRIBUTES, type Attribute, type Unit } from '@bl/shared';
 import type { Opinion, PlayerCard, PlayerRow, TeamView } from '@bl/server/protocol';
 import { Figure } from '../figure.tsx';
 import { Badge, Bar, Card, cash, Diff, Face, inLeague, Level, lv, Ovr, Pick, plural, StatusPill, STYLE_NAME, Trend, seasonName, SURE, Word, Said, Bars, tierSaid, WageAmount, WagePeriod } from '../bits.tsx';
-import { call } from '../net.ts';
+import { useOpening } from '../opening.tsx';
+import { cached, call } from '../net.ts';
 import { clubOf, deepOf, fail, go, stay, useApp, refresh } from '../state.ts';
 import { mannerIn, RUNGS, tierName, tierOf, roundName } from '@bl/engine';
 import { besideOf, himself, inRole, pairOf, pairSays } from '../people.ts';
@@ -30,11 +31,11 @@ const savedVisible = (): ColumnKey[] => { try { const x = localStorage.getItem(V
 const IDEA: Record<string, string> = { possession: 'Wants the ball and patience.', 'counter-attack': 'Waits, then strikes fast.', 'high press': 'Wants the ball back at once.', balanced: 'Has no favourite style.', 'low block': 'Builds on a safe defence.', gegenpress: 'Presses everywhere and attacks at once.' };
 const none = <span className="soft">–</span>;
 export function Squad({ club, player }: { club: number; player?: number }) {
-  const { home } = useApp(), own = club === home!.manager.club, [rows, setRows] = useState<PlayerRow[]>(), [open, setOpen] = useState<number | undefined>(player), [[key, up], setSort] = useState<[Sort, boolean]>(['pos', true]), [columnOrder, setColumnOrder] = useState<ColumnKey[]>(savedOrder), [visibleColumns, setVisibleColumns] = useState<ColumnKey[]>(savedVisible), [showColumns, setShowColumns] = useState(false), c = clubOf(club), place = home!.table.find((r) => r.club === club);
+  const [initial] = useOpening(() => [call('squad', { club })]);
+  const { home } = useApp(), own = club === home!.manager.club, [rows, setRows] = useState<PlayerRow[]>(initial), [open, setOpen] = useState<number | undefined>(() => player ?? [...initial].sort((a, b) => lv(b) - lv(a))[0]?.id), [[key, up], setSort] = useState<[Sort, boolean]>(['pos', true]), [columnOrder, setColumnOrder] = useState<ColumnKey[]>(savedOrder), [visibleColumns, setVisibleColumns] = useState<ColumnKey[]>(savedVisible), [showColumns, setShowColumns] = useState(false), c = clubOf(club), place = home!.table.find((r) => r.club === club);
   useEffect(() => { let on = true; call('squad', { club }).then((r) => { if (!on) return; setRows(r); setOpen((o) => o ?? [...r].sort((a, b) => lv(b) - lv(a))[0]!.id); }).catch(fail); return () => { on = false; }; }, [club, home!.round, home!.date]);
   useEffect(() => { if (player) setOpen(player); }, [player]);
   useEffect(() => { stay({ at: 'squad', ...(!own && { club }), player: open }); }, [own, club, open]);
-  if (!rows) return null;
   const by = key === 'you' ? (p: PlayerRow) => -RUNGS.indexOf(p.view.step) : COLUMNS.find((x) => x.key === key)?.by ?? (() => ''), list = [...rows].sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : lv(b) - lv(a)) * (up ? 1 : -1); });
   const available = COLUMNS.filter((x) => own || !['trend', 'limit', 'style', 'ends', 'why'].includes(x.key)).flatMap((x) => (x.key === 'ovr' && !own ? [{ ...x, tip: 'Where in the league he belongs, as your staff see it. A question mark: they are not sure.' }, { key: 'you' as const, name: 'For you', by: (p: PlayerRow) => -RUNGS.indexOf(p.view.step), tip: 'What he would be in your team' }] : [x])), columns = available.filter((x) => visibleColumns.includes(x.key)), ordered = [...columns].sort((a, b) => { const ai = columnOrder.indexOf(a.key), bi = columnOrder.indexOf(b.key); return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi); }), wide = ordered.length + 1, tableWidth = 38 + ordered.reduce((n, x) => n + Number.parseInt(WIDTH[x.key] ?? '180', 10), 0);
   const sort = (k: Sort) => setSort(k === key ? [k, !up] : [k, k === 'name' || k === 'pos' || k === 'age']);
@@ -73,7 +74,7 @@ export function Squad({ club, player }: { club: number; player?: number }) {
 }
 /** What he would show if the match were today, for a man nobody has seen play yet */
 function Today({ id }: { id: number }) {
-  const { home } = useApp(), [t, setT] = useState<TeamView>();
+  const { home } = useApp(), [t, setT] = useState<TeamView | undefined>(() => cached('team', {}));
   useEffect(() => { let on = true; call('team', {}).then((x) => { if (on) setT(x); }).catch(fail); return () => { on = false; }; }, [home]);
   if (!t) return null;
   const x = t.tonight.players.find((q) => q.player === id); if (!x) return <p className="soft">He is not in your eleven now.</p>;
@@ -88,7 +89,7 @@ const GROUPS: [string, Attribute[]][] = [['On the ball', ['passing', 'firstTouch
 /** A man without a club wears plain grey */
 const GREY = { pattern: 'plain', shirt: '#8b8794', second: '#8b8794', sleeve: '#8b8794', shorts: '#5f5b6b', sock: '#8b8794', number: '#8b8794', collar: '#5f5b6b' };
 export function PlayerPanel({ id, own, club, close, onShortlistChanged }: { id: number; own: boolean; club?: number; close?: () => void; onShortlistChanged?: () => void }) {
-  const app = useApp(), home = app.home!, [p, setP] = useState<PlayerCard>(), [offer, setOffer] = useState(false), [want, setWant] = useState(about), turn = (v: About) => { about = v; setWant(v); }, mine = clubOf(home.manager.club), c = club === undefined ? { colours: ['#5f5b6b', '#ffffff'] as [string, string], kits: { home: { ...mine.kits.home, ...GREY } as typeof mine.kits.home, keeper: { ...mine.kits.home, ...GREY } as typeof mine.kits.home } } : clubOf(club);
+  const app = useApp(), home = app.home!, [p, setP] = useState<PlayerCard | undefined>(() => cached('player', { id })), [offer, setOffer] = useState(false), [want, setWant] = useState(about), turn = (v: About) => { about = v; setWant(v); }, mine = clubOf(home.manager.club), c = club === undefined ? { colours: ['#5f5b6b', '#ffffff'] as [string, string], kits: { home: { ...mine.kits.home, ...GREY } as typeof mine.kits.home, keeper: { ...mine.kits.home, ...GREY } as typeof mine.kits.home } } : clubOf(club);
   useEffect(() => { let on = true; call('player', { id }).then((x) => { if (on) setP(x); }).catch(fail); return () => { on = false; }; }, [id, home]);
   const style = { '--c': deepOf(c.colours) } as CSSProperties;
   if (!p) return <aside className="card panel" style={style}><div className="top">{close && <button type="button" className="shut" aria-label="Close player card" title="Close" onClick={close}>×</button>}</div><div className="in" /></aside>;

@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { FIGURES, type Part } from '@bl/engine';
 import type { JudgedView, RecordView } from '@bl/server/protocol';
 import { Bars, Card, cash, Club, date, plural } from '../bits.tsx';
-import { call } from '../net.ts';
+import { cached, call } from '../net.ts';
 import { clubOf, fail, go, useApp } from '../state.ts';
 import { PEERS } from './numbers.tsx';
 
 type Signing = RecordView['signings'][number];
 export function useRecord(on: boolean): RecordView | undefined {
-  const { home } = useApp(), [d, set] = useState<RecordView>();
+  const { home } = useApp(), [d, set] = useState<RecordView | undefined>(() => cached('record'));
   useEffect(() => { if (!on) return; let live = true; call('record').then((x) => { if (live) set(x); }).catch(fail); return () => { live = false; }; }, [on, home]);
   return on ? d : undefined;
 }
